@@ -450,3 +450,18 @@ test("스트레스(새폴스키): 공식 한국어판 18장 목차와 쪽수", (
   assert.deepEqual(chapters.slice(-3).map((x) => x.t), ["18장 스트레스 관리하기", "주(註)", "더 읽을거리"]);
   assert.ok(chapters.every((x) => x.p == null), "시작 페이지를 추측하지 않음");
 });
+
+test("기브 앤 테이크: 공식 한국어판 9장 목차와 시작 쪽수", () => {
+  const list = JSON.parse(fs.readFileSync(new URL("../catalog/index.json", import.meta.url), "utf8"));
+  assert.equal(list.filter((x) => x.file === "give-and-take-ko.txt").length, 1);
+  const book = parseCatalogText(fs.readFileSync(new URL("../catalog/give-and-take-ko.txt", import.meta.url), "utf8"));
+  const chapters = parseToc(book.toc);
+  assert.equal(book.title, "기브 앤 테이크");
+  assert.equal(book.author, "애덤 그랜트");
+  assert.equal(book.totalPages, 464);
+  assert.equal(chapters.filter((x) => x.lv === 0 && /^\d장 /.test(x.t)).length, 9);
+  assert.equal(chapters.filter((x) => x.lv === 1).length, 83);
+  assert.ok(chapters.every((x) => x.p != null), "모든 항목에 시작 쪽수");
+  assert.deepEqual(chapters.slice(-3).map((x) => x.p), [418, 431, 437]);
+  assert.equal(metrics({ chapters, totalPages: book.totalPages }).pagesTotal, 460, "5쪽부터 464쪽까지");
+});
