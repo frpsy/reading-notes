@@ -1,8 +1,8 @@
 // 서재: 핵심 독서 기능. 독서 활동 통계는 별도 화면에 표시합니다.
-import { state } from "./state.js?v=82";
-import { esc, fmt, ago } from "./util.js?v=82";
-import { metrics as calcMetrics, dnum, todayStr, activityByDate, recentDays, currentStreak, longestStreak, streakStatus, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo } from "./core.js?v=82";
-import { coverHtml, chipHtml } from "./view-common.js?v=82";
+import { state } from "./state.js?v=84";
+import { esc, fmt, ago } from "./util.js?v=84";
+import { metrics as calcMetrics, dnum, todayStr, activityByDate, recentDays, currentStreak, longestStreak, streakStatus, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo, goalInfo } from "./core.js?v=84";
+import { coverHtml, chipHtml } from "./view-common.js?v=84";
 
 function nextLine(b, m) {
   // 독서 예정인 책은 '다음' 안내를 표시해 시작한 것처럼 보이지 않게 합니다.
@@ -55,14 +55,20 @@ function resumeBook(all) {
   });
   return reading[0];
 }
+// 목표 완독일을 정한 책이면 남은 날과 필요한 속도를 한 줄로 보여 줍니다.
+function goalLine(x) {
+  var g = goalInfo(x.b, x.m);
+  return g ? '<span class="resume-goal' + (g.cmp && g.cmp.tone === 'reading' ? ' behind' : '') + '">' + esc(g.short) + '</span>' : '';
+}
+export function resumeBookId() { var x = resumeBook(Array.from(state.books.values()).map(function (b) { return { b: b, m: calcMetrics(b) }; })); return x ? x.b.id : null; }
 function resumeHtml(x, all) {
   if (!x) return '';
   var i = nextLeafIndex(x.b), pct = Math.round(x.m.pct * 100);
-  return '<div class="resume-wrap"><a class="remind resume" href="#book-' + esc(x.b.id) + '" aria-label="이어서 읽기: ' + esc(x.b.title) + ', 진행률 ' + pct + '%">' +
+  return '<div class="resume-wrap"><a class="remind resume" href="#book-' + esc(x.b.id) + '" aria-label="이어서 읽기: ' + esc(x.b.title) + ', 진행률 ' + pct + '%' + (goalInfo(x.b, x.m) ? ', ' + esc(goalInfo(x.b, x.m).short) : '') + '">' +
     coverHtml(x.b, false, 'reading') + '<span class="resume-body"><span class="resume-label">이어서 읽기</span>' +
     '<strong class="resume-title">' + esc(x.b.title) + '</strong>' +
     '<span class="resume-next">' + esc(x.b.chapters[i].t) + '</span>' +
-    '<span class="bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' + rhythmHtml(all) + '</span>' +
+    '<span class="bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' + goalLine(x) + rhythmHtml(all) + '</span>' +
     '<span class="resume-side" style="--p:' + pct + '"><b>' + pct + '%</b><span>읽기 ›</span></span></a>' +
     // 책을 열지 않고 다음 챕터를 바로 체크합니다(카드 링크 밖의 별도 버튼).
     '<button type="button" class="resume-done" data-act="resume-done" data-id="' + esc(x.b.id) + '" data-i="' + i + '">' +

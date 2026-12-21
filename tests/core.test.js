@@ -156,6 +156,9 @@ test("목표일 안내", () => {
   const m = metrics(b, "2026-10-04");
   const g = goalInfo(b, m, "2026-10-04");
   assert.match(g.text, /16일/);
+  assert.equal(g.short, "목표까지 16일 · 16일에 1챕터");
+  assert.equal(goalInfo({ ...b, goalDate: "2026-10-05" }, m, "2026-10-04").short, "목표까지 1일 · 하루 1챕터");
+  assert.equal(goalInfo({ ...b, goalDate: "2026-10-01" }, m, "2026-10-04").short, "목표일 3일 지남 · 남은 1챕터");
   assert.equal(g.cmp.tone, "done");
   const late = goalInfo({ ...b, goalDate: "2026-10-05" }, m, "2026-10-04");
   assert.match(late.cmp.text, /목표보다 1일 뒤/); assert.notEqual(late.cmp.tone, "warn");

@@ -240,6 +240,20 @@ try {
       assert.notEqual(await page.locator('a.resume .resume-next').textContent().catch(() => ''), before);
       await page.locator('#toast [data-undo]').click();
       await page.waitForFunction((t) => document.querySelector('a.resume .resume-next')?.textContent === t, before);
+      // 홈 화면 바로가기 주소 #resume은 이어 읽는 책을 엽니다.
+      const href = await page.locator('a.resume').getAttribute('href');
+      await page.goto(base + '#resume');
+      await page.waitForFunction((h) => location.hash === h, href);
+      // 줄의 '읽음' 날짜를 누르면 체크는 그대로 두고 ⋯ 메뉴의 날짜 칸을 엽니다.
+      const row = page.locator('.chapters > li.ch.leaf.done').first();
+      const dateBtn = row.locator('button.ch-date');
+      await dateBtn.click();
+      assert.equal(await row.getAttribute('class').then(c => c.includes('done')), true);
+      assert.equal(await row.locator('details.chapter-options').evaluate(d => d.open), true);
+      assert.equal(await page.evaluate(() => document.activeElement?.dataset?.act), 'chdate');
+      await row.locator('details.chapter-options > summary').click();
+      await page.goto(base + '#library');
+      await view.locator('a.resume').waitFor();
     }
     if (process.env.DESIGN_SCREENSHOT_DIR) await page.screenshot({path:join(process.env.DESIGN_SCREENSHOT_DIR,'library-mobile.png')});
     await page.setViewportSize({width:320,height:844});

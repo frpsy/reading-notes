@@ -1424,3 +1424,9 @@ a.book>.book-side{grid-column:3;grid-row:1}
 .resume-done{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;margin-top:8px;padding:0 16px;border:0;border-radius:var(--radius-control,14px);background:var(--accent-soft);color:var(--accent);font:inherit;font-size:.9375rem;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;overflow-wrap:anywhere;transition:transform var(--duration,.2s) var(--ease,ease)}
 .resume-done:active{transform:scale(.98)}
 @media (prefers-reduced-motion:reduce){.resume-done{transition:none}.resume-done:active{transform:none}}
+/* v9.4 읽은 날 바로 바꾸기: 줄의 '12.18 읽음'이 버튼(누르는 범위 44px) */
+.ch-meta .ch-date{position:relative;display:inline;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-decoration:underline dotted color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
+.ch-meta .ch-date::after{content:"";position:absolute;inset:-14px -8px}
+/* 이어 읽기 카드의 목표 한 줄 */
+.remind.resume .resume-goal{display:block;margin-top:6px;color:var(--hero-muted);font-size:.8125rem;font-weight:600}
+.remind.resume .resume-goal.behind{color:#FFD9A8}

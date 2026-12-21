@@ -1,8 +1,8 @@
 // 책 상세 화면: 진척, 날짜, 그래프, 챕터 체크, 메모, 평점.
-import { state } from "./state.js?v=82";
-import { esc, fmt, ago } from "./util.js?v=82";
-import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf, progressSegments } from "./core.js?v=82";
-import { CHECK, DASH, CHEVRON, DOTS, coverHtml, chipHtml, notFound, paceText } from "./view-common.js?v=82";
+import { state } from "./state.js?v=84";
+import { esc, fmt, ago } from "./util.js?v=84";
+import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf, progressSegments } from "./core.js?v=84";
+import { CHECK, DASH, CHEVRON, DOTS, coverHtml, chipHtml, notFound, paceText } from "./view-common.js?v=84";
 
 // 진척과 이어 읽기를 한 판에 묶어 챕터 목록이 첫 화면에 더 일찍 보이게 합니다.
 function nextPanel(b, m) {
@@ -102,7 +102,7 @@ function chaptersHtml(b, m) {
       // 빈 메모는 줄을 차지하지 않음: 쓰기/수정은 우측 ⋯ 메뉴, 내용이 있을 때만 미리보기 표시.
       out += '<li id="ch-' + i + '" class="ch leaf' + (c.done ? ' done' : '') + (i === nextLeaf ? ' next' : '') + '" style="--lv:' + c.lv + '"><button type="button" class="chk" role="checkbox" aria-checked="' + (c.done ? 'true' : 'false') + '" data-act="toggle" data-i="' + i + '" aria-label="' + esc(c.t) + ' 완료 표시">' + (c.done ? CHECK : '') + '</button>' +
         '<div class="ch-main"><button type="button" class="ch-title ch-hit" data-act="toggle" data-i="' + i + '" tabindex="-1" aria-hidden="true">' + esc(c.t) + '</button>' +
-        (page || c.done || i === nextLeaf ? '<span class="ch-meta">' + page + (c.done ? '<span class="ch-date">' + esc(c.done.slice(5).replace('-', '.')) + ' 읽음</span>' : '') + (i === nextLeaf ? '<span class="chip reading next-pill">다음</span>' : '') + '</span>' : '') +
+        (page || c.done || i === nextLeaf ? '<span class="ch-meta">' + page + (c.done ? '<button type="button" class="ch-date" data-act="chdate-open" data-i="' + i + '" aria-label="' + esc(c.t) + ' 읽은 날 바꾸기, 지금 ' + esc(c.done) + '">' + esc(c.done.slice(5).replace('-', '.')) + ' 읽음</button>' : '') + (i === nextLeaf ? '<span class="chip reading next-pill">다음</span>' : '') + '</span>' : '') +
         (c.memo && !open ? '<div class="ch-memo">' + memoPreview(c.memo, i, 'chapter') + '</div>' : '') + '</div>' +
         '<div class="ch-opt"><details class="chapter-options" data-disclosure="chapter-' + esc(b.id) + '-' + i + '"><summary aria-label="' + esc(c.t) + ' 메모 및 추가 작업">' + DOTS + '</summary><div class="chapter-options-body">' +
           '<button type="button" class="opt-btn" data-act="memo" data-i="' + i + '">' + (open ? '메모 저장' : c.memo ? '메모 수정' : '메모 쓰기') + '</button>' +
