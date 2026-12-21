@@ -64,7 +64,8 @@ test('서재: 읽는 중 책 표지에만 책갈피 리본, 이어서 읽기에 
   assert.match(card, /최근 7일 중 1일 읽음/);
   assert.equal((card.match(/<i class="on( today)?">/g) || []).length, 1);
   const row = (id) => new RegExp('<a class="book" href="#book-' + id + '">[\\s\\S]*?</a>').exec(html)[0];
-  assert.match(row('r'), /class="cover marked"/);
+  // 이어 읽기 카드에 나온 책은 아래 묶음에서 반복하지 않습니다.
+  assert.equal(new RegExp('<a class="book[^"]*" href="#book-r"').test(html), false);
   assert.doesNotMatch(row('w'), /marked/);
   assert.doesNotMatch(row('d'), /marked/);
 });

@@ -1327,3 +1327,74 @@ a.book .book-meta{margin-top:2px}
 .chk{width:32px;height:32px;padding:5px}
 .chk::after{inset:-6px}
 .ch.leaf .chk,.ch.group .chk{margin-top:2px}
+
+/* ===== v9.1 다듬기(2026-12-21): 표지·중복·머리 ===== */
+/* 표지: 천 장정 하드커버처럼. 깊은 색 그러데이션, 위아래 가는 금박선, 부드러운 빛, 얇은 리본 */
+.cover{background:
+  linear-gradient(90deg,rgb(0 0 0 / .28) 0 3px,rgb(255 255 255 / .16) 3px 4px,transparent 8px),
+  linear-gradient(180deg,transparent 12%,rgb(255 236 190 / .38) 12% calc(12% + 1px),transparent calc(12% + 1px) calc(88% - 1px),rgb(255 236 190 / .38) calc(88% - 1px) 88%,transparent 88%),
+  radial-gradient(130% 90% at 85% 0%,rgb(255 255 255 / .18),transparent 55%),
+  linear-gradient(160deg,hsl(var(--h) 32% 38%),hsl(var(--h) 36% 22%));
+  color:rgb(255 248 230 / .94);font-weight:600}
+.cover.marked::after{width:6px;right:10px;height:22px}
+.cover.lg.marked::after{width:8px;right:14px;height:30px}
+/* 이어 읽기 카드에 나온 책은 아래 카드에서 진척 막대를 반복하지 않는다 */
+a.book.is-top .book-prog{display:none}
+a.book.is-top .book-meta{margin-top:10px}
+/* 이어 읽기 카드: 조금 낮고 가볍게 */
+.remind.resume{min-height:112px;padding:16px}
+a.book.is-top .book-meta{margin-top:6px}
+/* v9.1 AI 점수 검수 반영 */
+/* 비선택·빈 탭도 글자 대비 4.5:1 이상(옅게 하지 않음) */
+.tabs .tab:not([aria-pressed="true"]),.tab.zero:not([aria-pressed="true"]){color:var(--muted)}
+.tab em{opacity:.8}
+/* 머리: 브랜드와 큰 제목 사이를 좁히고, 책 추가는 옅은 초록 알약으로 가볍게 */
+.top{margin-bottom:6px}
+.lib-actions .btn.primary{background:var(--accent-soft);border-color:transparent;color:var(--accent);box-shadow:none}
+/* 이어 읽기 책 카드: 기록 줄을 제목 열에 맞춘다 */
+a.book.is-top .book-meta{grid-column:2;grid-row:3;margin-top:4px}
+/* 이어 읽기 카드 오른쪽 숨 쉴 틈 */
+.remind.resume{padding-right:20px}
+/* 진척 조각: 다음 칸도 테두리 대신 옅은 면으로 */
+.bar.seg i.next{background:color-mix(in srgb,var(--accent) 30%,var(--surface-2));box-shadow:none}
+/* 터치 기기에서는 입력란 크기 조절 손잡이를 숨긴다 */
+@media (pointer:coarse){textarea{resize:none}}
+a.book .book-meta>span{display:inline-block;max-width:100%}
+a.book.is-top>.cover{grid-row:1 / 4}a.book.is-top{align-items:start}
+/* v9.1 세로 리듬: 8px 단위로 통일(쪽 제목→첫 내용 20px은 테스트 기준이라 유지) */
+.remind.resume{margin-bottom:24px}
+.search{margin:0 0 16px}
+.tabs{margin-bottom:24px}
+.library-shelf:first-of-type,.library-shelf{margin-top:0}
+.library-shelf+.library-shelf{margin-top:32px}
+.library-shelf .shelf-title{margin-bottom:16px}
+.back{margin-bottom:8px}
+#view>.head+.panel,#view>.head+section.panel{margin-top:16px}
+.panel.next+.book-insights.quick-insights{margin-top:16px}
+#view>.sec-h,.sec-h.chapter-head{margin:32px 0 12px}
+#view>.sec-h+.panel{margin-top:0}
+/* 보조 글씨는 13px 이상 */
+.resume-label,.next-lbl{font-size:.8125rem}
+.ch.leaf .ch-memo .memo-excerpt{font-size:.875rem}
+a.book{column-gap:16px}
+.back{min-height:44px;margin-top:-6px;padding-block:0}
+.shelf-hint{margin:4px 2px 0;color:var(--muted);font-size:.875rem;line-height:1.6}.shelf-hint a{font-weight:600;text-decoration:none}
+/* 이어 읽기 카드의 최근 7일: 한 줄로, 점은 작게, 오늘 테두리는 카드 색에 맞춘다 */
+.remind.resume .rhythm{gap:8px;margin-top:8px;flex-wrap:nowrap}
+.remind.resume .rhythm-dots{gap:3px;flex:none}
+.remind.resume .rhythm-dots i{width:7px;height:7px}
+.remind.resume .rhythm-dots i.today{box-shadow:0 0 0 1.5px var(--hero-bg),0 0 0 2.5px var(--hero-ink)}
+.remind.resume .rhythm-txt{white-space:nowrap;font-size:.8125rem}
+/* v9.1 점수 검수 3차 */
+/* 이어 읽기 카드 보조 글자·점 대비 높이기 */
+:root{--hero-muted:#DDEDE4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hero-muted:#CFE5D9}}
+:root[data-theme="dark"]{--hero-muted:#CFE5D9}
+.remind.resume .rhythm-dots i{background:rgb(255 255 255 / .32)}
+/* 서재 카드 세로 리듬: 제목→저자 4, 저자→막대 16, 막대→기록 8, 기록→다음 8 */
+a.book{row-gap:4px}
+a.book .book-prog{margin-top:12px}
+a.book .book-meta{margin-top:4px}
+a.book .book-next{margin-top:4px}
+/* 독서 메모 입력란: 흰 바탕과 가는 테두리, 크기 손잡이 없음(입력하면 자동으로 늘어남) */
+.note-panel textarea,.memo-row textarea{background:var(--surface);border:1px solid var(--field);resize:none}

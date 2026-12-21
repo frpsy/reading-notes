@@ -43,7 +43,7 @@ try{
     for(const width of baseline?[390,1280]:[320,375,390,430,768,1280]){
      await page.setViewportSize({width,height:900});
      for(const [route,ready,label] of [
-      ['#library','a.book','library'],['#book-design','.chapters','detail'],
+      ['#library','a.resume, a.book','library'],['#book-design','.chapters','detail'],
       ['#add','#f-title','form'],['#records','[data-act="export-json"]','records'],
       ...(baseline ? [] : [['#settings','#theme','settings'],['#activity','.activity-page','activity'],['#catalog','h1.page','catalog']])
      ]){
@@ -228,7 +228,7 @@ try{
     await page.evaluate(()=>document.documentElement.style.fontSize='200%');
     const fontAfter=await page.locator('.ch-title').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
     assert.ok(fontAfter>=fontBefore*1.9,'chapter text actually enlarges');await fits('200% text detail');
-    await page.goto(url+'#library');await page.locator('a.book').waitFor();await fits('200% text library');
+    await page.goto(url+'#library');await page.locator('a.resume, a.book').waitFor();await fits('200% text library');
     await page.goto(url+'#add');await page.locator('#f-title').waitFor();await fits('200% text form');
     await page.evaluate(()=>document.documentElement.style.fontSize='');
     await page.goto(url+'#book-design');await page.locator('.chapters').waitFor();
@@ -262,7 +262,7 @@ try{
       docs.completed.chapters.forEach(c=>c.done='2026-10-30');
       localStorage.setItem('e2e-books',JSON.stringify(docs));
     });
-    await page.goto(url+'#library');await page.reload();await page.locator('a.book').first().waitFor();
+    await page.goto(url+'#library');await page.reload();await page.locator('a.resume, a.book').first().waitFor();
     await page.locator('[data-act="search"]').fill('키보드로 기록한 메모');
     assert.equal(await page.locator('.memo-hits li').count(),2);
     await page.locator('[data-act="filter"][data-v="reading"]').click();
@@ -289,7 +289,7 @@ try{
     });
     for(const [width,height] of [[390,844],[1280,800]]){
       await page.setViewportSize({width,height});
-      await page.goto(url+'#library');await page.reload();await page.locator('a.book').nth(15).waitFor();
+      await page.goto(url+'#library');await page.reload();await page.locator('a.resume, a.book').nth(15).waitFor();
       await fits('many books '+width);
       const size=await page.evaluate(()=>({sh:document.documentElement.scrollHeight,ih:innerHeight,html:getComputedStyle(document.documentElement).overflowY,body:getComputedStyle(document.body).overflowY,pos:getComputedStyle(document.body).position}));
       assert.ok(size.sh>size.ih*2,`${name} ${width}: library is taller than the screen`);
@@ -297,13 +297,13 @@ try{
       await page.mouse.move(width/2,height/2);await page.mouse.wheel(0,700);
       await page.waitForFunction(()=>scrollY>=600,null,{timeout:5000});
       await page.waitForFunction(()=>{scrollTo(0,document.documentElement.scrollHeight);return scrollY+innerHeight>=document.documentElement.scrollHeight-2;});
-      const last=await page.locator('a.book').last().boundingBox();
+      const last=await page.locator('a.resume, a.book').last().boundingBox();
       assert.ok(last.y+last.height<=height,`${name} ${width}: last book is reachable above the bottom edge`);
       // 아래쪽 책을 열었다가 돌아오면 보던 위치로 돌아옵니다.
-      await page.locator('a.book').last().scrollIntoViewIfNeeded();
+      await page.locator('a.resume, a.book').last().scrollIntoViewIfNeeded();
       const y=await page.evaluate(()=>scrollY);
-      await page.locator('a.book').last().click();await page.locator('.chapters').waitFor();
-      await page.locator('a.back').click();await page.locator('a.book').first().waitFor();
+      await page.locator('a.resume, a.book').last().click();await page.locator('.chapters').waitFor();
+      await page.locator('a.back').click();await page.locator('a.resume, a.book').first().waitFor();
       assert.ok(Math.abs(await page.evaluate(()=>scrollY)-y)<=2,`${name} ${width}: scroll position restored`);
     }
     console.log(`ok - ${name}: 6 widths, light/dark, four screens, long text, 200% text, touch targets, keyboard, reduced motion`);
