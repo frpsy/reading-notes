@@ -271,11 +271,11 @@ try{
     await page.goto(url+'#settings');
     await page.locator('#theme').waitFor();
     await page.locator('#theme').click();
-    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#F7F6F2');
+    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#F5F5F7');
     await page.locator('#theme').click();
     assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#101617');
     await page.locator('#theme').click();await page.emulateMedia({colorScheme:'light'});
-    await page.waitForFunction(()=>document.querySelector('meta[name="theme-color"]').content==='#F7F6F2');
+    await page.waitForFunction(()=>document.querySelector('meta[name="theme-color"]').content==='#F5F5F7');
     // 책이 많은 서재: 세로로 넘치는 만큼 실제로 스크롤되고 가로 넘침이 없어야 합니다.
     await page.evaluate(()=>{
       const docs=JSON.parse(localStorage.getItem('e2e-books'));
