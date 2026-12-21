@@ -113,6 +113,11 @@ try{
         const card=await resume.boundingBox(),search=await page.locator('.search').boundingBox();
         assert.ok(card&&card.height>=44&&card.y+card.height<=900,'resume visible without menu in first viewport');
         assert.ok(search&&card.y+card.height<=search.y+1,'resume precedes existing search');
+        // 분할 버튼은 보이는 높이가 낮아도 누르는 범위는 44px 이상(가상 요소 포함)
+        const tabReach=await page.evaluate(()=>{const el=document.querySelector('.tabs .tab');el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+          const reach=dy=>{let n=0;for(let d=0;d<=40;d++){const t=document.elementFromPoint(cx,cy+dy*d);if(t&&(t===el||el.contains(t)))n=d;else break;}return n;};return reach(-1)+reach(1);});
+        assert.ok(tabReach>=43,'status filter touch height '+tabReach);
+        await page.evaluate(()=>scrollTo(0,0));
         const contrast=await resume.evaluate(()=>{
           const root=getComputedStyle(document.documentElement);
           const rgb=(name)=>{const value=root.getPropertyValue(name).trim();if(!/^#[0-9a-f]{6}$/i.test(value))throw Error('Unsupported color '+name+': '+value);return [1,3,5].map(i=>parseInt(value.slice(i,i+2),16)/255);};

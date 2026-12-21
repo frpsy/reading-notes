@@ -1305,3 +1305,21 @@ a.book .book-sub{align-self:start}
 :root[data-theme="dark"] .tabs .tab[aria-pressed="true"]{background:#3A4446}
 @media(min-width:768px){.head{align-items:center}.head .book-menu{align-self:center}}
 .ch.leaf .ch-memo{background:transparent}
+/* v9 AI 검수 1차: 분할 버튼 누르는 범위 44px(보이는 높이 38px 유지), 서재 카드 정보 줄 숨 쉴 틈 */
+.tabs .tab{position:relative}
+.tabs .tab::after{content:"";position:absolute;inset:-3px 0}
+a.book .book-prog{margin-top:12px}
+a.book .book-meta{margin-top:2px}
+/* v9 AI 검수 2차: 4/8px 간격 체계로 맞춤(18px → 16/20px) */
+.head{gap:8px 16px}
+.panel.next{padding:20px 16px;gap:16px}
+.panel.next .next-act .btn{padding:0 16px}
+.remind.resume{padding:20px 16px}
+.lib-actions .btn.primary{padding:0 20px}
+.library-shelf .shelf-title{margin-bottom:12px}
+/* v9 눈 확인: 다음 챕터 바탕을 회색 대신 옅은 초록으로, 그 위 '다음' 표시는 흰 바탕 */
+.ch.next{background-color:color-mix(in srgb,var(--accent-soft) 85%,var(--surface))}
+.ch.next .next-pill{background:var(--surface);color:var(--accent)}
+/* v9 AI 검수 3차: 저자 줄 간격 8px, 체크 전환 시간은 공통 토큰 */
+.head .by{margin-top:8px}
+.chk{transition-duration:var(--duration)}
