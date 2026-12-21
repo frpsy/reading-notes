@@ -1,8 +1,8 @@
 // 서재: 핵심 독서 기능. 독서 활동 통계는 별도 화면에 표시합니다.
-import { state } from "./state.js?v=75";
-import { esc, fmt, ago } from "./util.js?v=75";
-import { metrics as calcMetrics, dnum, todayStr, activityByDate, recentDays, currentStreak, longestStreak, streakStatus, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo } from "./core.js?v=75";
-import { coverHtml, chipHtml } from "./view-common.js?v=75";
+import { state } from "./state.js?v=80";
+import { esc, fmt, ago } from "./util.js?v=80";
+import { metrics as calcMetrics, dnum, todayStr, activityByDate, recentDays, currentStreak, longestStreak, streakStatus, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo } from "./core.js?v=80";
+import { coverHtml, chipHtml } from "./view-common.js?v=80";
 
 function nextLine(b, m) {
   // 독서 예정인 책은 '다음' 안내를 표시해 시작한 것처럼 보이지 않게 합니다.
@@ -27,7 +27,7 @@ function bookRow(b, m, hideChip, skipNext) {
   var parts = meta.split(' · ').map(function (part) { return '<span>' + esc(part) + '</span>'; });
   if (stale) parts.push('<span class="book-rest">잠시 쉬는 중</span>');
   var pct = Math.round(m.pct * 100);
-  return '<a class="book" href="#book-' + esc(b.id) + '">' + coverHtml(b, false, m.status) +
+  return '<a class="book' + (skipNext ? ' is-top' : '') + '" href="#book-' + esc(b.id) + '">' + coverHtml(b, false, m.status) +
     '<span class="book-main"><span class="book-title">' + esc(b.title) + (b.example ? ' <span class="chip">예시</span>' : '') + '</span>' +
     '<span class="book-sub">' + by + sub + '</span>' +
     '<span class="book-prog"><span class="bar' + (m.status === 'done' ? ' ok' : '') + '"><i style="width:' + pct + '%"></i></span><b class="pct">' + pct + '%</b></span>' +
@@ -109,11 +109,14 @@ export function libraryView() {
   var top = !state.ui.q && state.ui.filter === 'all' ? resumeBook(all) : null;
   var topId = top ? top.b.id : null;
   var rows = list.length ? (state.ui.filter === 'all' && !state.ui.q ? ['reading', 'todo', 'done'].map(function (status) {
-    var books = list.filter(function (x) { return x.m.status === status; });
+    // 이어 읽기 카드에 나온 책은 아래 목록에서 다시 보여 주지 않습니다(필터·검색 목록에서는 그대로 보입니다).
+    var books = list.filter(function (x) { return x.m.status === status && x.b.id !== topId; });
     if (!books.length) return '';
-    var labels = { reading: '읽는 중', todo: '독서 예정', done: '완독한 책' };
+    var labels = { reading: topId ? '그 밖에 읽는 중' : '읽는 중', todo: '독서 예정', done: '완독한 책' };
     return '<section class="library-shelf" aria-label="' + labels[status] + '"><h2 class="shelf-title">' + labels[status] + '<span>' + books.length + '</span></h2><div class="books">' + books.map(function (x) { return bookRow(x.b, x.m, true, x.b.id === topId); }).join('') + '</div></section>';
   }).join('') : '<div class="books">' + list.map(function (x) { return bookRow(x.b, x.m, !state.ui.q); }).join('') + '</div>') : '<div class="empty search-empty"><h2>' + (state.ui.q ? '검색 결과가 없습니다.' : '해당하는 책이 없습니다.') + '</h2><p>다른 검색어를 입력하거나 전체 서재를 확인해 보세요.</p><button class="btn" type="button" data-act="reset-search">전체 서재 보기</button></div>';
+  // 이어 읽는 책 한 권뿐이면 아래가 비지 않도록 짧게 안내합니다.
+  if (!rows && topId && list.length) rows = '<p class="shelf-hint">이어 읽는 책 말고는 아직 담은 책이 없습니다. <a href="#add">책 추가</a></p>';
   var search = all.length > 0 ? '<input type="search" class="search" data-act="search" value="' + esc(state.ui.q) + '" placeholder="제목·저자·메모 검색" aria-label="제목·저자·메모 검색" autocomplete="off">' : '';
   var memoHits = state.ui.q ? searchMemos(filtered.map(function (x) { return x.b }), state.ui.q) : [];
   var memoHtml = memoHits.length ? '<div class="sec-h"><h2 class="sec">메모에서 찾음</h2></div><ul class="memo-hits">' + memoHits.map(function (h) {

@@ -1,24 +1,24 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=75";
-import { state } from "./state.js?v=75";
-import { setRenderer, render } from "./bus.js?v=75";
-import { initPrefs, saveFolded } from "./prefs.js?v=75";
-import { initUndo, mutate, hideToast } from "./undo.js?v=75";
-import { initSync, removeBook } from "./sync.js?v=75";
-import { onAuth } from "./session.js?v=75";
-import { currentRoute } from "./router.js?v=75";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=75";
-import { loginView, loadingView } from "./view-common.js?v=75";
-import { libraryView, activityView } from "./view-library.js?v=75";
-import { settingsView } from "./view-settings.js?v=75";
-import { bookView, fillMemos } from "./view-book.js?v=75";
-import { yearView } from "./view-year.js?v=75";
-import { patchView, resetPatch } from "./patch.js?v=75";
-import { formView, bindForm } from "./view-form.js?v=75";
-import { nextLeafIndex, completeThrough, friendlyError } from "./core.js?v=75";
+import * as store from "./store.js?v=80";
+import { state } from "./state.js?v=80";
+import { setRenderer, render } from "./bus.js?v=80";
+import { initPrefs, saveFolded } from "./prefs.js?v=80";
+import { initUndo, mutate, hideToast } from "./undo.js?v=80";
+import { initSync, removeBook } from "./sync.js?v=80";
+import { onAuth } from "./session.js?v=80";
+import { currentRoute } from "./router.js?v=80";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=80";
+import { loginView, loadingView } from "./view-common.js?v=80";
+import { libraryView, activityView } from "./view-library.js?v=80";
+import { settingsView } from "./view-settings.js?v=80";
+import { bookView, fillMemos } from "./view-book.js?v=80";
+import { yearView } from "./view-year.js?v=80";
+import { patchView, resetPatch } from "./patch.js?v=80";
+import { formView, bindForm } from "./view-form.js?v=80";
+import { nextLeafIndex, completeThrough, friendlyError } from "./core.js?v=80";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=75";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=75";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=80";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=80";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
