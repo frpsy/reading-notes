@@ -1323,3 +1323,7 @@ a.book .book-meta{margin-top:2px}
 /* v9 AI 검수 3차: 저자 줄 간격 8px, 체크 전환 시간은 공통 토큰 */
 .head .by{margin-top:8px}
 .chk{transition-duration:var(--duration)}
+/* 체크 버튼 실제 크기는 32px 이상(스모크 기준) */
+.chk{width:32px;height:32px;padding:5px}
+.chk::after{inset:-6px}
+.ch.leaf .chk,.ch.group .chk{margin-top:2px}
