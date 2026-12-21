@@ -1398,3 +1398,23 @@ a.book .book-meta{margin-top:4px}
 a.book .book-next{margin-top:4px}
 /* 독서 메모 입력란: 흰 바탕과 가는 테두리, 크기 손잡이 없음(입력하면 자동으로 늘어남) */
 .note-panel textarea,.memo-row textarea{background:var(--surface);border:1px solid var(--field);resize:none}
+
+/* ===== v9.2 서재 밀도(2026-12-21): 정보는 제목 열에 모으고, 휴대폰에서는 묶음마다 한 장의 목록 ===== */
+a.book{grid-template-columns:52px minmax(0,1fr) auto;row-gap:2px;align-items:start}
+a.book>.cover{grid-column:1;grid-row:1 / span 6;align-self:start}
+a.book .book-title{grid-column:2;grid-row:1;align-self:start}
+a.book .book-sub{grid-column:2;grid-row:2;align-self:start}
+a.book .book-prog{grid-column:2 / -1;grid-row:3;margin-top:10px;gap:10px}
+a.book .book-prog .pct{min-width:2.6em;font-size:.8125rem}
+a.book .book-meta{grid-column:2 / -1;grid-row:4;margin-top:6px;font-size:.8125rem}
+a.book .book-next{grid-column:2 / -1;grid-row:5;margin-top:2px;font-size:.8125rem}
+a.book>.book-side{grid-column:3;grid-row:1}
+.search{min-height:40px}
+.search+.tabs,.search~.tabs{margin-top:0}
+@media(max-width:899px){
+  .books:has(>a.book){background:var(--surface);border-radius:var(--radius-panel);box-shadow:var(--shadow-1);overflow:hidden}
+  .books>a.book{border-radius:0;box-shadow:none;background:transparent;padding:16px}
+  .books>a.book+a.book{background-image:linear-gradient(var(--line),var(--line));background-repeat:no-repeat;background-position:right top;background-size:calc(100% - 84px) 1px}
+  .books>a.book:active{transform:none;background-color:var(--surface-2)}
+}
+@media (hover:hover) and (max-width:899px){.books>a.book:hover{box-shadow:none;background-color:color-mix(in srgb,var(--surface-2) 50%,var(--surface))}}
