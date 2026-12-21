@@ -1,8 +1,8 @@
 // 서재: 핵심 독서 기능. 독서 활동 통계는 별도 화면에 표시합니다.
-import { state } from "./state.js?v=80";
-import { esc, fmt, ago } from "./util.js?v=80";
-import { metrics as calcMetrics, dnum, todayStr, activityByDate, recentDays, currentStreak, longestStreak, streakStatus, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo } from "./core.js?v=80";
-import { coverHtml, chipHtml } from "./view-common.js?v=80";
+import { state } from "./state.js?v=82";
+import { esc, fmt, ago } from "./util.js?v=82";
+import { metrics as calcMetrics, dnum, todayStr, activityByDate, recentDays, currentStreak, longestStreak, streakStatus, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo } from "./core.js?v=82";
+import { coverHtml, chipHtml } from "./view-common.js?v=82";
 
 function nextLine(b, m) {
   // 독서 예정인 책은 '다음' 안내를 표시해 시작한 것처럼 보이지 않게 합니다.
@@ -58,12 +58,15 @@ function resumeBook(all) {
 function resumeHtml(x, all) {
   if (!x) return '';
   var i = nextLeafIndex(x.b), pct = Math.round(x.m.pct * 100);
-  return '<a class="remind resume" href="#book-' + esc(x.b.id) + '" aria-label="이어서 읽기: ' + esc(x.b.title) + ', 진행률 ' + pct + '%">' +
+  return '<div class="resume-wrap"><a class="remind resume" href="#book-' + esc(x.b.id) + '" aria-label="이어서 읽기: ' + esc(x.b.title) + ', 진행률 ' + pct + '%">' +
     coverHtml(x.b, false, 'reading') + '<span class="resume-body"><span class="resume-label">이어서 읽기</span>' +
     '<strong class="resume-title">' + esc(x.b.title) + '</strong>' +
     '<span class="resume-next">' + esc(x.b.chapters[i].t) + '</span>' +
     '<span class="bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' + rhythmHtml(all) + '</span>' +
-    '<span class="resume-side" style="--p:' + pct + '"><b>' + pct + '%</b><span>읽기 ›</span></span></a>';
+    '<span class="resume-side" style="--p:' + pct + '"><b>' + pct + '%</b><span>읽기 ›</span></span></a>' +
+    // 책을 열지 않고 다음 챕터를 바로 체크합니다(카드 링크 밖의 별도 버튼).
+    '<button type="button" class="resume-done" data-act="resume-done" data-id="' + esc(x.b.id) + '" data-i="' + i + '">' +
+    '<span aria-hidden="true">✓</span> ' + esc(x.b.chapters[i].t) + ' 다 읽음</button></div>';
 }
 
 function activityHtml(list) {

@@ -1418,3 +1418,9 @@ a.book>.book-side{grid-column:3;grid-row:1}
   .books>a.book:active{transform:none;background-color:var(--surface-2)}
 }
 @media (hover:hover) and (max-width:899px){.books>a.book:hover{box-shadow:none;background-color:color-mix(in srgb,var(--surface-2) 50%,var(--surface))}}
+/* v9.3 이어 읽기 카드 아래 '다 읽음' 버튼: 책을 열지 않고 다음 챕터를 체크 */
+.resume-wrap{margin-bottom:24px}
+.resume-wrap>.remind.resume{margin-bottom:0}
+.resume-done{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;margin-top:8px;padding:0 16px;border:0;border-radius:var(--radius-control,14px);background:var(--accent-soft);color:var(--accent);font:inherit;font-size:.9375rem;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;overflow-wrap:anywhere;transition:transform var(--duration,.2s) var(--ease,ease)}
+.resume-done:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){.resume-done{transition:none}.resume-done:active{transform:none}}

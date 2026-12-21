@@ -227,6 +227,20 @@ try {
     assert.ok(await page.locator('a.resume').evaluate(el => el.getBoundingClientRect().top < 400));
     assert.ok(await page.locator('a.resume, a.book').first().evaluate(el => el.getBoundingClientRect().top < window.innerHeight));
     assert.equal(await page.locator('.heat').isVisible(), false);
+    // 이어 읽기 카드 아래 버튼으로 책을 열지 않고 다음 챕터를 체크하고, 되돌리기로 취소합니다.
+    {
+      const done = page.locator('button.resume-done');
+      assert.equal(await done.count(), 1);
+      assert.ok((await done.boundingBox()).height >= 44);
+      const before = await page.locator('a.resume .resume-next').textContent();
+      assert.ok((await done.textContent()).includes(before));
+      await done.click();
+      assert.equal(await page.evaluate(() => location.hash), '#library');
+      await page.locator('#toast:not([hidden]) [data-undo]').waitFor();
+      assert.notEqual(await page.locator('a.resume .resume-next').textContent().catch(() => ''), before);
+      await page.locator('#toast [data-undo]').click();
+      await page.waitForFunction((t) => document.querySelector('a.resume .resume-next')?.textContent === t, before);
+    }
     if (process.env.DESIGN_SCREENSHOT_DIR) await page.screenshot({path:join(process.env.DESIGN_SCREENSHOT_DIR,'library-mobile.png')});
     await page.setViewportSize({width:320,height:844});
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
