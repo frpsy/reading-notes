@@ -113,6 +113,11 @@ try{
         const card=await resume.boundingBox(),search=await page.locator('.search').boundingBox();
         assert.ok(card&&card.height>=44&&card.y+card.height<=900,'resume visible without menu in first viewport');
         assert.ok(search&&card.y+card.height<=search.y+1,'resume precedes existing search');
+        // 분할 버튼은 보이는 높이가 낮아도 누르는 범위는 44px 이상(가상 요소 포함)
+        const tabReach=await page.evaluate(()=>{const el=document.querySelector('.tabs .tab');el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+          const reach=dy=>{let n=0;for(let d=0;d<=40;d++){const t=document.elementFromPoint(cx,cy+dy*d);if(t&&(t===el||el.contains(t)))n=d;else break;}return n;};return reach(-1)+reach(1);});
+        assert.ok(tabReach>=43,'status filter touch height '+tabReach);
+        await page.evaluate(()=>scrollTo(0,0));
         const contrast=await resume.evaluate(()=>{
           const root=getComputedStyle(document.documentElement);
           const rgb=(name)=>{const value=root.getPropertyValue(name).trim();if(!/^#[0-9a-f]{6}$/i.test(value))throw Error('Unsupported color '+name+': '+value);return [1,3,5].map(i=>parseInt(value.slice(i,i+2),16)/255);};
@@ -271,11 +276,11 @@ try{
     await page.goto(url+'#settings');
     await page.locator('#theme').waitFor();
     await page.locator('#theme').click();
-    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#F5F5F7');
+    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#F7F6F2');
     await page.locator('#theme').click();
     assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#101617');
     await page.locator('#theme').click();await page.emulateMedia({colorScheme:'light'});
-    await page.waitForFunction(()=>document.querySelector('meta[name="theme-color"]').content==='#F5F5F7');
+    await page.waitForFunction(()=>document.querySelector('meta[name="theme-color"]').content==='#F7F6F2');
     // 책이 많은 서재: 세로로 넘치는 만큼 실제로 스크롤되고 가로 넘침이 없어야 합니다.
     await page.evaluate(()=>{
       const docs=JSON.parse(localStorage.getItem('e2e-books'));

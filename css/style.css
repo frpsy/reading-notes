@@ -2,9 +2,9 @@
    같은 선택자/미디어의 덮어쓴 선언을 제거하고 실제 적용 순서를 유지합니다. */
 :root{--bg:#F7F6F2;--surface:#FFFFFF;--surface-2:#EDEFE8;--line:#D8DDD3;--ink:#15201F;--muted:#465859;--accent:#28594B;--accent-ink:#FFFFFF;--accent-soft:#E1ECE4;--ok:#1B7A53;--ok-soft:#D2EADD;--warn:#8F5400;--warn-soft:#F4E3C2;--danger:#B3261E;--serif:"Noto Serif KR","Nanum Myeongjo",serif;--radius-control:12px;--radius-panel:16px;--space-section:28px;--duration:160ms;color-scheme:light}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){--bg:#101617;--surface:#182021;--surface-2:#202A2C;--line:#2C393B;--ink:#E5EBEB;--muted:#AAB9BB;--accent:#2997FF;--accent-ink:#00192E;--accent-soft:#0F2740;--ok:#5CC796;--ok-soft:#173B2C;--warn:#E3B05A;--warn-soft:#3A2D14;--danger:#F08A82;color-scheme:dark}
+  :root:not([data-theme="light"]){--bg:#101617;--surface:#182021;--surface-2:#202A2C;--line:#2C393B;--ink:#E5EBEB;--muted:#AAB9BB;--accent:#9BD1B7;--accent-ink:#102B20;--accent-soft:#213D31;--ok:#5CC796;--ok-soft:#173B2C;--warn:#E3B05A;--warn-soft:#3A2D14;--danger:#F08A82;color-scheme:dark}
 }
-:root[data-theme="dark"]{--bg:#101617;--surface:#182021;--surface-2:#202A2C;--line:#2C393B;--ink:#E5EBEB;--muted:#AAB9BB;--accent:#2997FF;--accent-ink:#00192E;--accent-soft:#0F2740;--ok:#5CC796;--ok-soft:#173B2C;--warn:#E3B05A;--warn-soft:#3A2D14;--danger:#F08A82;color-scheme:dark}
+:root[data-theme="dark"]{--bg:#101617;--surface:#182021;--surface-2:#202A2C;--line:#2C393B;--ink:#E5EBEB;--muted:#AAB9BB;--accent:#9BD1B7;--accent-ink:#102B20;--accent-soft:#213D31;--ok:#5CC796;--ok-soft:#173B2C;--warn:#E3B05A;--warn-soft:#3A2D14;--danger:#F08A82;color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:max(20px,env(safe-area-inset-top,0px));padding-bottom:calc(72px + env(safe-area-inset-bottom,0px));-webkit-text-size-adjust:100%;font:1rem/1.65 var(--sans)}
 .wrap{margin:0 auto;min-width:0;max-width:820px}
@@ -1177,44 +1177,153 @@ a.book .book-next{grid-column:1 / -1;grid-row:5;border-top:0;padding-top:0;margi
 .note-panel>.note-short,.note-panel>.memo-preview{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
 .note-panel .note-editor.has-note:not([open]){border-top:0;margin-top:0;padding-top:0}
 
+/* ===== 디자인 v9 — 깊이·리듬·손맛 (2026-12-21) =====
+   iOS 큰 제목, 묶음 카드(테두리 대신 그림자), 둥근 체크(미리 알림처럼), 진척 고리, 색이 있는 이어 읽기 카드. */
+:root{--surface-2:#ECEAE3;--line:#E2DFD6;--hero-bg:#1F4A3E;--hero-bg-2:#2D6B58;--hero-ink:#FFFFFF;--hero-muted:#CFE3D9;
+  --shadow-1:0 0 0 .5px rgb(40 35 20 / .06),0 1px 2px rgb(40 35 20 / .05),0 6px 18px -6px rgb(40 35 20 / .10);
+  --shadow-2:0 0 0 .5px rgb(20 40 30 / .10),0 2px 4px rgb(20 40 30 / .08),0 16px 36px -12px rgb(20 50 40 / .35);
+  --radius-panel:20px;--ease:cubic-bezier(.2,.8,.2,1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--surface:#171D1E;--surface-2:#232B2C;--line:#2A3334;--hero-bg:#1B3B31;--hero-bg-2:#24503F;--hero-ink:#F2F7F4;--hero-muted:#B5D3C4;--shadow-1:0 0 0 .5px rgb(255 255 255 / .06);--shadow-2:0 0 0 .5px rgb(255 255 255 / .08),0 16px 36px -14px rgb(0 0 0 / .6)}}
+:root[data-theme="dark"]{--surface:#171D1E;--surface-2:#232B2C;--line:#2A3334;--hero-bg:#1B3B31;--hero-bg-2:#24503F;--hero-ink:#F2F7F4;--hero-muted:#B5D3C4;--shadow-1:0 0 0 .5px rgb(255 255 255 / .06);--shadow-2:0 0 0 .5px rgb(255 255 255 / .08),0 16px 36px -14px rgb(0 0 0 / .6)}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 
-/* 디자인 v9 Apple 스타일 (awesome-design-md 의 Apple DESIGN.md 규칙을 책갈피에 맞게 적용, 라이트 기준)
-   강조색은 #0066CC 하나, 배경 #F5F5F7 위 흰 카드, 그림자·그라데이션 없음, 버튼은 pill, 눌림은 scale(.95) */
-:root{--bg:#F5F5F7;--surface:#FFFFFF;--surface-2:#EDEDF0;--line:#E0E0E0;--ink:#1D1D1F;--muted:#636366;--accent:#0066CC;--accent-ink:#FFFFFF;--accent-soft:#EEF5FC;--field:#86868B;--serif:var(--sans);--radius-panel:18px;--space-section:32px}
-body{font:400 1.0625rem/1.55 var(--sans)}
-.brand{font:600 1.25rem/1.2 var(--sans);letter-spacing:-.02em}
-h1.page{font-weight:600;letter-spacing:-.02em}
-.head h1,.login h1,.empty h2,.done-banner b{font-weight:600}
-.book-title{font-weight:600;letter-spacing:-.01em}
-.btn{min-height:44px;padding:0 22px;border-radius:999px;font-size:.9375rem;transition:transform var(--duration),background var(--duration)}
-.btn.sm{padding:0 16px}
-.btn.primary{border-color:var(--accent)}
-@media (hover:hover){.btn.primary:hover{filter:none;background:color-mix(in srgb,var(--accent) 88%,#000)}}
-.btn:active,.tab:active,.tbtn:active{opacity:1;transform:scale(.95)}
-.btn.danger{background:transparent}
-.tab{border-radius:999px;padding:8px 16px;min-height:40px}
-.tab[aria-pressed="true"],.tab[aria-current="page"]{background:var(--ink);color:var(--bg)}
-.tab[aria-pressed="true"] em,.tab[aria-current="page"] em{color:inherit}
-.search{border-radius:999px;padding-inline:20px;min-height:44px}
-.chk{border-radius:50%}
-.chk[aria-checked="mixed"]{border-radius:50%}
-a.book,.panel,.chapters,.memo-hits,.login-preview{border:1px solid var(--line);border-radius:var(--radius-panel)}
-.panel.next{border-color:transparent}
-.book-menu-items,.toast{box-shadow:none}
-.book-menu-items{border-color:var(--line)}
-.prog .big{font:600 2.5rem/1 var(--sans);letter-spacing:-.02em}
-.pct{font-weight:600}
-.cover{border-radius:4px 8px 8px 4px;font-family:var(--sans);font-weight:600}
-.bar{height:6px}
-.bar.lg{height:8px}
-.library-insights{border-color:var(--line)}
-.sec-h{margin-top:40px}
-.settings-nav{border-radius:999px}
-.settings-item .btn{border-radius:999px}
-/* 스크롤하면 카드가 부드럽게 나타납니다(CSS만 사용, 이미 화면에 있는 카드는 그대로, 챕터 줄은 제외) */
-@supports (animation-timeline:view()){
-  @media (prefers-reduced-motion:no-preference){
-    @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-    a.book,.panel:not(.next),.library-insights,.book-insights,.library-shelf>.shelf-title{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 35%}
-  }
-}
+/* 머리줄: 선을 없애고 브랜드는 작게, 쪽 제목이 주인공 */
+.top{border-bottom:0;padding-bottom:0;margin-bottom:14px}
+.brand{font:750 1.0625rem/1.2 var(--sans);letter-spacing:-.02em;color:var(--ink)}
+h1.page{font-family:var(--sans);font-weight:800;letter-spacing:-.02em}
+.lib-head{margin-bottom:20px;align-items:flex-end}
+.back{display:inline-flex;align-items:center;min-height:44px;margin:-8px 0 4px;color:var(--accent);font-weight:600}
+
+/* 버튼: 알약 모양, 주 버튼은 살짝 떠 있게, 보조 버튼은 색만 옅게 */
+.btn{border-radius:999px}
+.btn.primary{box-shadow:0 1px 2px rgb(20 60 45 / .25),inset 0 1px 0 rgb(255 255 255 / .12)}
+.lib-actions .btn.primary{min-height:44px;padding:0 18px}
+.panel.next .next-act .btn:not(.primary){background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-color:transparent;color:var(--accent)}
+@media (hover:hover){.btn{transition:background var(--duration),transform var(--duration) var(--ease)}}
+.btn:active{transform:scale(.97)}
+
+/* 표지: 더 크고 입체적으로(책등 그늘·종이 단면·그림자) */
+.cover{box-shadow:inset 3px 0 0 rgb(0 0 0 / .22),inset 4px 0 0 rgb(255 255 255 / .10),0 1px 1px rgb(0 0 0 / .12),0 6px 14px -6px rgb(0 0 0 / .45)}
+a.book{grid-template-columns:52px minmax(0,1fr) auto}
+a.book .cover{width:52px;height:72px;font-size:1.375rem;line-height:72px}
+.cover.lg{width:76px;height:106px;font-size:2rem;line-height:106px}
+
+/* 이어 읽기: 색 있는 큰 카드 + 진척 고리 */
+.remind.resume{grid-template-columns:60px minmax(0,1fr) auto;column-gap:16px;min-height:124px;padding:20px 18px;border:0;border-radius:24px;
+  background:radial-gradient(120% 140% at 100% 0%,var(--hero-bg-2) 0%,var(--hero-bg) 62%);color:var(--hero-ink);box-shadow:var(--shadow-2);transition:transform var(--duration) var(--ease)}
+.remind.resume:active{transform:scale(.985)}
+.remind.resume .cover{width:60px;height:84px;font-size:1.5rem;line-height:84px;box-shadow:inset 3px 0 0 rgb(0 0 0 / .25),0 10px 22px -8px rgb(0 0 0 / .6)}
+.resume-label{color:var(--hero-muted);font-size:.75rem;font-weight:700;letter-spacing:.06em}
+.resume-title{color:var(--hero-ink);font-size:1.1875rem;line-height:1.4}
+.resume-next{color:var(--hero-muted)}
+.remind.resume .bar{display:none}
+.resume-side{position:relative;width:58px;height:58px;display:grid;place-items:center;gap:0}
+.resume-side::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(var(--hero-ink) calc(var(--p,0) * 1%),rgb(255 255 255 / .2) 0);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+.resume-side b{position:relative;color:var(--hero-ink);font:700 .9375rem/1 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.resume-side span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rhythm-txt{color:var(--hero-muted)}
+.remind.resume .rhythm-dots i{background:rgb(255 255 255 / .22)}
+.remind.resume .rhythm-dots i.on{background:var(--hero-ink)}
+
+/* 검색: iOS 검색 칸(채운 바탕, 돋보기) */
+.search{min-height:44px;border:0;border-radius:12px;background:var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A8F86' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4 4'/%3E%3C/svg%3E") no-repeat 12px 50%/18px;padding-left:38px;box-shadow:none}
+.search:focus{background-color:var(--surface);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 55%,transparent);outline:0}
+
+/* 상태 필터: iOS 분할 버튼 */
+.tabs{border-radius:12px;padding:3px;gap:2px;background:var(--surface-2)}
+.tabs .tab{border-radius:9px;min-height:38px;font-weight:600}
+.tabs .tab[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 1px rgb(0 0 0 / .06),0 3px 8px rgb(0 0 0 / .08)}
+.tab em{opacity:.6;font-family:var(--sans);font-variant-numeric:tabular-nums}
+
+/* 서재 묶음·카드: 테두리 대신 그림자로 띄운다 */
+.library-shelf .shelf-title{font:700 1.25rem/1.3 var(--sans);letter-spacing:-.02em;color:var(--ink);margin:0 2px 12px}
+.library-shelf .shelf-title span{font:600 1rem var(--sans);color:var(--muted)}
+a.book,div.book{border:0;box-shadow:var(--shadow-1);border-radius:var(--radius-panel)}
+@media(prefers-color-scheme:dark){a.book{box-shadow:var(--shadow-1)}}
+a.book{transition:transform var(--duration) var(--ease),box-shadow var(--duration)}
+a.book:active{transform:scale(.985)}
+@media (hover:hover){a.book:hover{background:var(--surface);box-shadow:var(--shadow-2)}}
+a.book .book-prog .bar{height:4px}
+a.book .book-prog .pct{font-weight:700;font-size:.875rem}
+
+/* 책 상세 머리: 큰 표지와 제목 */
+.head{grid-template-columns:76px minmax(0,1fr) 44px;gap:8px 18px}
+.head h1{font-size:1.5rem;line-height:1.3;letter-spacing:-.025em}
+.head .by{margin-top:6px}
+
+/* 진척 판: 흰 카드, 큰 숫자, 조각 막대는 둥글게 */
+.panel{border:0;box-shadow:var(--shadow-1)}
+.panel.next{background:var(--surface);padding:20px 18px;gap:18px}
+.prog .big{font:800 2.5rem/1 var(--sans);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--accent)}
+.prog .of{font-weight:600}
+.bar.seg{height:8px;gap:4px}
+.bar.seg i{border-radius:999px}
+.next-lbl{font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+.next-title{font-size:1.0625rem;font-weight:700;letter-spacing:-.015em}
+.panel.next .next-act .btn{min-height:44px;padding:0 18px}
+
+/* 챕터: 묶음 목록(안쪽 구분선) + 둥근 체크 */
+.chapters{border:0;border-radius:var(--radius-panel);box-shadow:var(--shadow-1);overflow:hidden}
+.chapters>li:first-child{border-radius:var(--radius-panel) var(--radius-panel) 0 0}
+.chapters>li:last-child{border-radius:0 0 var(--radius-panel) var(--radius-panel)}
+.chk{width:28px;height:28px;border-radius:50%;border:2px solid color-mix(in srgb,var(--muted) 55%,var(--surface));padding:4px;transition:background-color 180ms var(--ease),border-color 180ms var(--ease),transform 180ms var(--ease)}
+.chk::after{inset:-8px}
+.chk svg{stroke-width:3}
+.chk[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+.chk:active{transform:scale(.86)}
+.ch.leaf .chk,.ch.group .chk{margin-top:4px}
+.ch.done .ch-title{color:var(--muted)}
+.ch.next{background:color-mix(in srgb,var(--accent) 7%,var(--surface));box-shadow:none}
+.ch.next .chk{border-color:var(--accent)}
+.chapters>li+li{box-shadow:inset 0 .5px 0 var(--line)}
+.ch.next+li,.chapters>li.ch.next{box-shadow:none}
+.ch.leaf .ch-memo{border-left:2px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:0}
+.sec-h h2.sec,h2.sec{font:700 1.25rem/1.3 var(--sans);letter-spacing:-.02em}
+.tgl{border:0;background:var(--surface-2);color:var(--ink);font-weight:600}
+@media (prefers-reduced-motion:reduce){.chk,.btn,a.book,.remind.resume{transition:none}.btn:active,a.book:active,.remind.resume:active,.chk:active{transform:none}}
+@media (forced-colors:active){.resume-side::before{background:CanvasText}.chapters>li+li{border-top:1px solid CanvasText}}
+/* v9 눈 확인 1차: 남은 옛 테두리 정리 */
+.book-menu>summary{border:0;border-radius:50%;background:var(--surface);box-shadow:var(--shadow-1);color:var(--ink)}
+.book-menu-items{border:0;border-radius:16px;box-shadow:var(--shadow-2)}
+.book-insights.quick-insights{border:0;border-radius:16px;box-shadow:var(--shadow-1);padding:0 16px;margin-top:12px}
+.chapters>li{border-top:0}
+.chapters>li+li{box-shadow:none;background-image:linear-gradient(var(--line),var(--line));background-repeat:no-repeat;background-position:right top;background-size:calc(100% - 56px) 1px}
+.ch.next{background-color:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.ch.next+li{background-image:none}
+.ch.leaf .ch-memo{border-left-color:color-mix(in srgb,var(--accent) 30%,transparent)}
+.note-panel textarea,.memo-row textarea{border-color:transparent;background:var(--surface-2);border-radius:14px}
+.note-panel textarea:focus,.memo-row textarea:focus{background:var(--surface);border-color:var(--accent);outline:0}
+a.book .book-title,.resume-title{font-weight:700}
+a.book .book-title{align-self:end}
+a.book .book-sub{align-self:start}
+.lib-actions .btn,.lib-actions .btn.primary{border-radius:999px}
+.resume-label{letter-spacing:.02em}
+/* v9 눈 확인 3차: 다크 분할 버튼 선택이 바탕보다 밝게, PC 머리 세로 가운데, 챕터 메모 바탕 걷기 */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tabs .tab[aria-pressed="true"]{background:#3A4446}}
+:root[data-theme="dark"] .tabs .tab[aria-pressed="true"]{background:#3A4446}
+@media(min-width:768px){.head{align-items:center}.head .book-menu{align-self:center}}
+.ch.leaf .ch-memo{background:transparent}
+/* v9 AI 검수 1차: 분할 버튼 누르는 범위 44px(보이는 높이 38px 유지), 서재 카드 정보 줄 숨 쉴 틈 */
+.tabs .tab{position:relative}
+.tabs .tab::after{content:"";position:absolute;inset:-3px 0}
+a.book .book-prog{margin-top:12px}
+a.book .book-meta{margin-top:2px}
+/* v9 AI 검수 2차: 4/8px 간격 체계로 맞춤(18px → 16/20px) */
+.head{gap:8px 16px}
+.panel.next{padding:20px 16px;gap:16px}
+.panel.next .next-act .btn{padding:0 16px}
+.remind.resume{padding:20px 16px}
+.lib-actions .btn.primary{padding:0 20px}
+.library-shelf .shelf-title{margin-bottom:12px}
+/* v9 눈 확인: 다음 챕터 바탕을 회색 대신 옅은 초록으로, 그 위 '다음' 표시는 흰 바탕 */
+.ch.next{background-color:color-mix(in srgb,var(--accent-soft) 85%,var(--surface))}
+.ch.next .next-pill{background:var(--surface);color:var(--accent)}
+/* v9 AI 검수 3차: 저자 줄 간격 8px, 체크 전환 시간은 공통 토큰 */
+.head .by{margin-top:8px}
+.chk{transition-duration:var(--duration)}
+/* 체크 버튼 실제 크기는 32px 이상(스모크 기준) */
+.chk{width:32px;height:32px;padding:5px}
+.chk::after{inset:-6px}
+.ch.leaf .chk,.ch.group .chk{margin-top:2px}
