@@ -1,12 +1,12 @@
 // 준비된 책(catalog/): Claude가 repo에 추가하면 여기서 서재에 담습니다.
-import { state } from "./state.js?v=82";
-import { render } from "./bus.js?v=82";
-import { persist } from "./sync.js?v=82";
-import { esc } from "./util.js?v=82";
-import { coverHtml } from "./view-common.js?v=82";
-import { showNotice } from "./undo.js?v=82";
-import { currentRoute } from "./router.js?v=82";
-import { parseToc, parseCatalogText, normalizeBook, findSimilarBook, leavesOf } from "./core.js?v=82";
+import { state } from "./state.js?v=84";
+import { render } from "./bus.js?v=84";
+import { persist } from "./sync.js?v=84";
+import { esc } from "./util.js?v=84";
+import { coverHtml } from "./view-common.js?v=84";
+import { showNotice } from "./undo.js?v=84";
+import { currentRoute } from "./router.js?v=84";
+import { parseToc, parseCatalogText, normalizeBook, findSimilarBook, leavesOf } from "./core.js?v=84";
 
 // 준비된 책 선반은 책 추가 화면 안에 있습니다. 입력 중인 폼을 지우지 않도록 선반 영역만 바꿉니다.
 function redraw() {

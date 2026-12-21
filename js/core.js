@@ -343,10 +343,11 @@ export function goalInfo(book, m, today = todayStr()) {
   const rem = m.L - m.D;
   if (rem <= 0) return null;
   const left = g - t;
-  let text;
-  if (left < 0) text = `목표일이 ${-left}일 지났습니다. 남은 챕터 ${rem}개`;
-  else if (left === 0) text = `오늘이 목표일입니다. 남은 챕터 ${rem}개`;
-  else text = `목표일까지 ${left}일, 하루 ${Math.max(rem / left, 0.1).toFixed(1)}챕터씩 읽으면 됩니다.`;
+  let text, short;
+  const pace = rem >= left ? `하루 ${Math.ceil(rem / Math.max(left, 1))}챕터` : `${Math.floor(left / rem)}일에 1챕터`;
+  if (left < 0) { text = `목표일이 ${-left}일 지났습니다. 남은 챕터 ${rem}개`; short = `목표일 ${-left}일 지남 · 남은 ${rem}챕터`; }
+  else if (left === 0) { text = `오늘이 목표일입니다. 남은 챕터 ${rem}개`; short = `오늘 목표일 · 남은 ${rem}챕터`; }
+  else { text = `목표일까지 ${left}일, 하루 ${Math.max(rem / left, 0.1).toFixed(1)}챕터씩 읽으면 됩니다.`; short = `목표까지 ${left}일 · ${pace}`; }
   let cmp = null;
   if (m.etaIn != null) {
     const diff = (t + m.etaIn) - g;
@@ -354,7 +355,7 @@ export function goalInfo(book, m, today = todayStr()) {
       ? { tone: "done", text: "현재 속도로 목표 이내" }
       : { tone: "reading", text: `현재 속도로는 목표보다 ${diff}일 뒤` };
   }
-  return { text, cmp };
+  return { text, short, cmp };
 }
 
 /* ---------- 독서 기록(연속 일수·히트맵) ---------- */

@@ -1,24 +1,24 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=82";
-import { state } from "./state.js?v=82";
-import { setRenderer, render } from "./bus.js?v=82";
-import { initPrefs, saveFolded } from "./prefs.js?v=82";
-import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=82";
-import { initSync, removeBook } from "./sync.js?v=82";
-import { onAuth } from "./session.js?v=82";
-import { currentRoute } from "./router.js?v=82";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=82";
-import { loginView, loadingView } from "./view-common.js?v=82";
-import { libraryView, activityView } from "./view-library.js?v=82";
-import { settingsView } from "./view-settings.js?v=82";
-import { bookView, fillMemos } from "./view-book.js?v=82";
-import { yearView } from "./view-year.js?v=82";
-import { patchView, resetPatch } from "./patch.js?v=82";
-import { formView, bindForm } from "./view-form.js?v=82";
-import { nextLeafIndex, completeThrough, friendlyError } from "./core.js?v=82";
+import * as store from "./store.js?v=84";
+import { state } from "./state.js?v=84";
+import { setRenderer, render } from "./bus.js?v=84";
+import { initPrefs, saveFolded } from "./prefs.js?v=84";
+import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=84";
+import { initSync, removeBook } from "./sync.js?v=84";
+import { onAuth } from "./session.js?v=84";
+import { currentRoute } from "./router.js?v=84";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=84";
+import { loginView, loadingView } from "./view-common.js?v=84";
+import { libraryView, activityView, resumeBookId } from "./view-library.js?v=84";
+import { settingsView } from "./view-settings.js?v=84";
+import { bookView, fillMemos } from "./view-book.js?v=84";
+import { yearView } from "./view-year.js?v=84";
+import { patchView, resetPatch } from "./patch.js?v=84";
+import { formView, bindForm } from "./view-form.js?v=84";
+import { nextLeafIndex, completeThrough, friendlyError } from "./core.js?v=84";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=82";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=82";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=84";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=84";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
@@ -40,6 +40,7 @@ function draw() {
   if (state.phase === "boot") html = loadingView();
   else if (state.phase !== "app") html = loginView();
   else if (!state.ready) html = loadingView();
+  else if (r.name === "resume") { var rid = resumeBookId(); location.replace(rid ? '#book-' + rid : '#library'); return; }
   else if (r.name === "library") html = libraryView();
   else if (r.name === "book") html = bookView(r.id);
   else if (r.name === "records") html = recordsView();
@@ -99,7 +100,9 @@ window.addEventListener("hashchange", function () {
 /* ---------- 이벤트 ---------- */
 document.addEventListener('click', function (e) {
   if (!e.target.isConnected) return; // 다시 그리기 전의 클릭 대상으로 새 메뉴를 닫지 않습니다.
-  view.querySelectorAll('.book-menu[open], .chapter-options[open]').forEach(function (menu) { if (!menu.contains(e.target)) menu.open = false; });
+  // 같은 줄의 '읽음' 날짜 버튼은 그 줄의 메뉴를 여는 동작이라 닫지 않습니다.
+  var opener = e.target.closest && e.target.closest('[data-act="chdate-open"]'), keep = opener && opener.closest('li') ? opener.closest('li').querySelector('.chapter-options') : null;
+  view.querySelectorAll('.book-menu[open], .chapter-options[open]').forEach(function (menu) { if (menu !== keep && !menu.contains(e.target)) menu.open = false; });
 });
 view.addEventListener('keydown', function (e) {
   var menu = e.target.closest('.book-menu[open], .chapter-options[open]');
@@ -133,6 +136,12 @@ view.addEventListener("click", function (e) {
     case "goal-preset":
       if (b) setGoalPreset(b, el.dataset.weeks === "2" ? 2 : el.dataset.weeks === "4" ? 4 : 0);
       break;
+    case "chdate-open": {
+      // 줄의 '12.18 읽음'을 누르면 ⋯ 메뉴를 열고 날짜 선택기를 바로 띄웁니다.
+      var di = view.querySelector('input[data-act="chdate"][data-i="' + el.dataset.i + '"]');
+      if (di) { var dd = di.closest('details'); if (dd) dd.open = true; di.focus(); try { if (di.showPicker) di.showPicker(); } catch (er) { /* 지원하지 않으면 초점만 */ } }
+      break;
+    }
     case "resume-done": {
       // 서재의 이어 읽기 카드에서 다음 챕터를 체크합니다. 잘못 눌렀을 때를 위해 잠시 되돌리기를 보여 줍니다.
       var lb = state.books.get(el.dataset.id), li = lb ? nextLeafIndex(lb) : -1;
