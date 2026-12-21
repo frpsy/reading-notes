@@ -1,8 +1,8 @@
 // 서재: 핵심 독서 기능. 독서 활동 통계는 별도 화면에 표시합니다.
-import { state } from "./state.js?v=74";
-import { esc, fmt, ago } from "./util.js?v=74";
-import { metrics as calcMetrics, dnum, todayStr, activityByDate, recentDays, currentStreak, longestStreak, streakStatus, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo } from "./core.js?v=74";
-import { coverHtml, chipHtml } from "./view-common.js?v=74";
+import { state } from "./state.js?v=75";
+import { esc, fmt, ago } from "./util.js?v=75";
+import { metrics as calcMetrics, dnum, todayStr, activityByDate, recentDays, currentStreak, longestStreak, streakStatus, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo } from "./core.js?v=75";
+import { coverHtml, chipHtml } from "./view-common.js?v=75";
 
 function nextLine(b, m) {
   // 독서 예정인 책은 '다음' 안내를 표시해 시작한 것처럼 보이지 않게 합니다.
@@ -63,7 +63,7 @@ function resumeHtml(x, all) {
     '<strong class="resume-title">' + esc(x.b.title) + '</strong>' +
     '<span class="resume-next">' + esc(x.b.chapters[i].t) + '</span>' +
     '<span class="bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' + rhythmHtml(all) + '</span>' +
-    '<span class="resume-side"><b>' + pct + '%</b><span>읽기 ›</span></span></a>';
+    '<span class="resume-side" style="--p:' + pct + '"><b>' + pct + '%</b><span>읽기 ›</span></span></a>';
 }
 
 function activityHtml(list) {
