@@ -233,7 +233,8 @@ try {
       assert.equal(await done.count(), 1);
       assert.ok((await done.boundingBox()).height >= 44);
       const before = await page.locator('a.resume .resume-next').textContent();
-      assert.ok((await done.textContent()).includes(before));
+      assert.ok((await done.getAttribute('aria-label')).includes(before));
+      assert.ok(!(await done.textContent()).includes('다 읽음'));
       await done.click();
       assert.equal(await page.evaluate(() => location.hash), '#library');
       await page.locator('#toast:not([hidden]) [data-undo]').waitFor();

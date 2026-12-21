@@ -1,8 +1,8 @@
 // 서재: 핵심 독서 기능. 독서 활동 통계는 별도 화면에 표시합니다.
-import { state } from "./state.js?v=84";
-import { esc, fmt, ago } from "./util.js?v=84";
-import { metrics as calcMetrics, dnum, todayStr, activityByDate, recentDays, currentStreak, longestStreak, streakStatus, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo, goalInfo } from "./core.js?v=84";
-import { coverHtml, chipHtml } from "./view-common.js?v=84";
+import { state } from "./state.js?v=85";
+import { esc, fmt, ago } from "./util.js?v=85";
+import { metrics as calcMetrics, dnum, todayStr, activityByDate, recentDays, currentStreak, longestStreak, streakStatus, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo, goalInfo } from "./core.js?v=85";
+import { coverHtml, chipHtml } from "./view-common.js?v=85";
 
 function nextLine(b, m) {
   // 독서 예정인 책은 '다음' 안내를 표시해 시작한 것처럼 보이지 않게 합니다.
@@ -71,8 +71,8 @@ function resumeHtml(x, all) {
     '<span class="bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' + goalLine(x) + rhythmHtml(all) + '</span>' +
     '<span class="resume-side" style="--p:' + pct + '"><b>' + pct + '%</b><span>읽기 ›</span></span></a>' +
     // 책을 열지 않고 다음 챕터를 바로 체크합니다(카드 링크 밖의 별도 버튼).
-    '<button type="button" class="resume-done" data-act="resume-done" data-id="' + esc(x.b.id) + '" data-i="' + i + '">' +
-    '<span aria-hidden="true">✓</span> ' + esc(x.b.chapters[i].t) + ' 다 읽음</button></div>';
+    '<button type="button" class="resume-done" data-act="resume-done" data-id="' + esc(x.b.id) + '" data-i="' + i + '" aria-label="' + esc(x.b.chapters[i].t) + ' 읽음 표시">' +
+    '<span aria-hidden="true">✓</span> 이 챕터 읽음 표시</button></div>';
 }
 
 function activityHtml(list) {
