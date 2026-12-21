@@ -1,24 +1,24 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=84";
-import { state } from "./state.js?v=84";
-import { setRenderer, render } from "./bus.js?v=84";
-import { initPrefs, saveFolded } from "./prefs.js?v=84";
-import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=84";
-import { initSync, removeBook } from "./sync.js?v=84";
-import { onAuth } from "./session.js?v=84";
-import { currentRoute } from "./router.js?v=84";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=84";
-import { loginView, loadingView } from "./view-common.js?v=84";
-import { libraryView, activityView, resumeBookId } from "./view-library.js?v=84";
-import { settingsView } from "./view-settings.js?v=84";
-import { bookView, fillMemos } from "./view-book.js?v=84";
-import { yearView } from "./view-year.js?v=84";
-import { patchView, resetPatch } from "./patch.js?v=84";
-import { formView, bindForm } from "./view-form.js?v=84";
-import { nextLeafIndex, completeThrough, friendlyError } from "./core.js?v=84";
+import * as store from "./store.js?v=85";
+import { state } from "./state.js?v=85";
+import { setRenderer, render } from "./bus.js?v=85";
+import { initPrefs, saveFolded } from "./prefs.js?v=85";
+import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=85";
+import { initSync, removeBook } from "./sync.js?v=85";
+import { onAuth } from "./session.js?v=85";
+import { currentRoute } from "./router.js?v=85";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=85";
+import { loginView, loadingView } from "./view-common.js?v=85";
+import { libraryView, activityView, resumeBookId } from "./view-library.js?v=85";
+import { settingsView } from "./view-settings.js?v=85";
+import { bookView, fillMemos } from "./view-book.js?v=85";
+import { yearView } from "./view-year.js?v=85";
+import { patchView, resetPatch } from "./patch.js?v=85";
+import { formView, bindForm } from "./view-form.js?v=85";
+import { nextLeafIndex, completeThrough, friendlyError } from "./core.js?v=85";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=84";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=84";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=85";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=85";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
@@ -150,7 +150,7 @@ view.addEventListener("click", function (e) {
         mutate(lb, function () { toggle(lb, li); });
         var stamp = lb.chapters[li].done;
         // 저장이 실패해 되돌려졌으면 안내하지 않습니다. 되돌리기는 그 사이 기록이 바뀌지 않았을 때만 합니다.
-        if (stamp) offerUndo(lt + ' 읽음 표시', function () { var c = lb.chapters[li]; if (c && c.done === stamp) mutate(lb, function () { toggle(lb, li); }); });
+        if (stamp) offerUndo('「' + lt + '」 읽음으로 표시했습니다', function () { var c = lb.chapters[li]; if (c && c.done === stamp) mutate(lb, function () { toggle(lb, li); }); });
         // 마지막 챕터라 카드가 사라졌으면 키보드 초점을 쪽 제목으로 옮깁니다.
         if (!document.querySelector('.resume-done')) { var h1 = document.querySelector('#view h1'); if (h1) { h1.tabIndex = -1; h1.focus(); } }
       }
