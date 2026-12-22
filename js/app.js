@@ -1,26 +1,27 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=93";
-import { state } from "./state.js?v=93";
-import { setRenderer, render } from "./bus.js?v=93";
-import { initPrefs, saveFolded } from "./prefs.js?v=93";
-import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=93";
-import { initSync, removeBook } from "./sync.js?v=93";
-import { onAuth } from "./session.js?v=93";
-import { currentRoute } from "./router.js?v=93";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=93";
-import { loginView, loadingView } from "./view-common.js?v=93";
-import { libraryView, activityView, resumeBookId } from "./view-library.js?v=93";
-import { todayView, planOf, targetKey, gapOf } from "./view-today.js?v=93";
-import { logView, memosView, MEMO_STEP } from "./view-log.js?v=93";
-import { settingsView } from "./view-settings.js?v=93";
-import { bookView, fillMemos } from "./view-book.js?v=93";
-import { yearView } from "./view-year.js?v=93";
-import { patchView, resetPatch } from "./patch.js?v=93";
-import { formView, bindForm } from "./view-form.js?v=93";
-import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=93";
+import * as store from "./store.js?v=94";
+import { state } from "./state.js?v=94";
+import { setRenderer, render } from "./bus.js?v=94";
+import { initPrefs, saveFolded } from "./prefs.js?v=94";
+import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=94";
+import { initSync, removeBook } from "./sync.js?v=94";
+import { onAuth } from "./session.js?v=94";
+import { currentRoute } from "./router.js?v=94";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=94";
+import { loginView, loadingView } from "./view-common.js?v=94";
+import { libraryView, activityView, resumeBookId } from "./view-library.js?v=94";
+import { todayView, planOf, targetKey, gapOf } from "./view-today.js?v=94";
+import { logView, memosView, MEMO_STEP } from "./view-log.js?v=94";
+import { settingsView } from "./view-settings.js?v=94";
+import { bookView, fillMemos } from "./view-book.js?v=94";
+import { yearView } from "./view-year.js?v=94";
+import { patchView, resetPatch } from "./patch.js?v=94";
+import { splashDone, rememberCover, enter, before, after } from "./motion.js?v=94";
+import { formView, bindForm } from "./view-form.js?v=94";
+import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=94";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=93";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=93";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=94";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=94";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
@@ -72,6 +73,7 @@ function draw() {
       if (n.dataset.act === "search" && typeof ae.selectionStart === "number") { try { n.setSelectionRange(ae.selectionStart, ae.selectionEnd); } catch (e) { /* 무시 */ } }
     }
   }
+  if (state.phase !== "boot" && (state.phase !== "app" || state.ready)) splashDone(view);
 }
 setRenderer(draw);
 
@@ -80,7 +82,8 @@ setRenderer(draw);
 var scrollPos = {};
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 document.addEventListener("click", function (e) {
-  if (e.target.closest && e.target.closest("a[href^='#']")) scrollPos[location.hash || "#today"] = window.scrollY;
+  var link = e.target.closest && e.target.closest("a[href^='#']");
+  if (link) { scrollPos[location.hash || "#today"] = window.scrollY; rememberCover(link, view); }
 }, true);
 function applyJump() {
   var j = state.ui.jump, r = currentRoute();
@@ -107,9 +110,10 @@ function applyJump() {
 }
 window.addEventListener("hashchange", function () {
   state.ui.confirmDel = null; state.ui.confirmReread = null; hideToast(); render();
-  if (applyJump()) return;
+  if (applyJump()) { enter(view); return; }
   var r = currentRoute(), keep = r.name === "today" || r.name === "library" || r.name === "log" || r.name === "memos" || r.name === "year" || r.name === "settings" || r.name === "activity";
   window.scrollTo(0, keep ? (scrollPos[location.hash || "#today"] || 0) : 0);
+  enter(view);
 });
 
 // 달을 옮긴 뒤 누른 버튼이 사라지거나 꺼졌으면 남은 화살표로 초점을 옮깁니다.
@@ -138,6 +142,7 @@ view.addEventListener("click", function (e) {
   }
   if (!el) return;
   var act = el.dataset.act, r = currentRoute(), b = r.name === "book" ? state.books.get(r.id) : null;
+  var was = before(act, el, view);
   switch (act) {
     case "export-json": exportRecords('json'); break;
     case "export-md": exportRecords('md'); break;
@@ -279,6 +284,7 @@ view.addEventListener("click", function (e) {
       if (b && preserve(b) && removeBook(b.id)) { state.ui.confirmDel = null; location.hash = "library"; }
       break;
   }
+  after(was, view);
 });
 view.addEventListener('focusin', function (e) {
   if (e.target.dataset.act === 'note') rememberNote(e.target);

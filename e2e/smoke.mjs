@@ -122,6 +122,27 @@ try {
     assert.equal(await page.locator('#sync-copy').isVisible(), false);
   });
 
+  await step('시작 화면: 켤 때 보였다가 스스로 걷히고, 움직임 줄이기에서는 바로 걷힘', async () => {
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      const p = await ctx.newPage();
+      await p.emulateMedia({ reducedMotion });
+      await p.addInitScript(() => { window.__splash = 0; new MutationObserver(() => { if (document.getElementById('splash')) window.__splash = 1; }).observe(document, { childList: true, subtree: true }); });
+      await p.goto(base);
+      await p.locator('#splash').waitFor({ state: 'detached', timeout: 5000 });
+      assert.equal(await p.evaluate(() => window.__splash), 1, '시작 화면이 있었음');
+      await p.locator('#tabbar a[data-tab="library"]').click();
+      await p.getByRole('heading', { name: '서재' }).waitFor();
+      if (reducedMotion === 'reduce') assert.equal(await p.evaluate(() => document.getAnimations().length), 0, '움직임 없음');
+      await p.close();
+    }
+    // 앱 파일을 받지 못해도 시작 화면에 갇히지 않습니다.
+    const p = await ctx.newPage();
+    await p.route('**/js/app.js*', (r) => r.abort());
+    await p.goto(base);
+    await p.waitForFunction(() => getComputedStyle(document.getElementById('splash')).visibility === 'hidden', null, { timeout: 9000 });
+    await p.close();
+  });
+
   await step("설정 화면: 글자 크기·계정·기록 관리 분리", async () => {
     await page.goto(base + '#settings');
     await view.getByRole('heading', {name:'설정'}).waitFor();

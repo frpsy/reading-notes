@@ -1,8 +1,8 @@
 // 서재: 핵심 독서 기능. 독서 활동 통계는 별도 화면에 표시합니다.
-import { state } from "./state.js?v=93";
-import { esc, fmt, ago } from "./util.js?v=93";
-import { metrics as calcMetrics, dnum, todayStr, activityByDate, currentStreak, longestStreak, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo, pickResume } from "./core.js?v=93";
-import { SEARCH, PLUS, coverHtml, chipHtml, emptyHtml } from "./view-common.js?v=93";
+import { state } from "./state.js?v=94";
+import { esc, fmt, ago } from "./util.js?v=94";
+import { metrics as calcMetrics, dnum, todayStr, activityByDate, currentStreak, longestStreak, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo, pickResume } from "./core.js?v=94";
+import { SEARCH, PLUS, coverHtml, chipHtml, emptyHtml } from "./view-common.js?v=94";
 
 function nextLine(b, m) {
   // 독서 예정인 책은 '다음' 안내를 표시해 시작한 것처럼 보이지 않게 합니다.
