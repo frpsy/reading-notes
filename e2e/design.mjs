@@ -264,6 +264,14 @@ try{
       localStorage.setItem('e2e-books',JSON.stringify(docs));
     });
     await page.goto(url+'#library');await page.reload();await page.locator('a.spine, a.book').first().waitFor();
+    // 다른 책장의 책을 눌러 위쪽 책 정보가 사라져도 누른 책은 제자리에 남습니다(책 정보가 가려질 때만 그만큼 스크롤).
+    await page.setViewportSize({width:390,height:600});
+    const other=page.locator('.library-shelf.done .spine').first();
+    await other.evaluate(el=>el.scrollIntoView({block:'start'}));
+    const y0=(await other.boundingBox()).y;await other.click();
+    const y1=(await page.locator('.spine.on').boundingBox()).y,info=await page.locator('.pick').boundingBox();
+    assert.ok(Math.abs(y1-y0)<=2||Math.abs(info.y+info.height-(600-84))<=2,`${name}: picked spine stays under the finger (${y0} -> ${y1})`);
+    await page.evaluate(()=>scrollTo(0,0));
     await page.locator('[data-act="search"]').fill('키보드로 기록한 메모');
     assert.equal(await page.locator('.memo-hits li').count(),2);
     await page.locator('[data-act="filter"][data-v="reading"]').click();

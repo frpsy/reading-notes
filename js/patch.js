@@ -34,7 +34,7 @@ export function patchView(view, html, key) {
   if (ok) {
     for (var i = 0; i < sigs.length; i++) {
       var a = prev[i], b = sigs[i], cur = view.children[i];
-      if (!!a.kids !== !!b.kids || !!a.input !== !!b.input || cur.tagName !== nodes[i].tagName) { ok = false; break; }
+      if (!!a.input !== !!b.input || cur.tagName !== nodes[i].tagName) { ok = false; break; }
     }
   }
   if (!ok) {
@@ -46,6 +46,9 @@ export function patchView(view, html, key) {
     var pa = prev[n], pb = sigs[n], live = view.children[n];
     if (pb.input) {
       if (live.value !== nodes[n].value) live.value = nodes[n].value;
+    } else if (!!pa.kids !== !!pb.kids || !!pa.keyed !== !!pb.keyed) {
+      // 책장 ↔ 목록처럼 덩어리 종류가 바뀌면 그 덩어리만 바꿉니다(검색칸을 새로 만들면 한글 조합이 끊깁니다).
+      live.replaceWith(nodes[n]);
     } else if (pb.kids && pb.keyed) {
       reconcileBooks(live, Array.from(nodes[n].children), pa.kids);
     } else if (pb.kids) {

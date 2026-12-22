@@ -1,8 +1,8 @@
 // 기록: 읽은 날 달력과 모든 책의 메모를 한곳에서 봅니다.
-import { state } from "./state.js?v=89";
-import { esc } from "./util.js?v=89";
-import { monthLog, todayStr, allMemos } from "./core.js?v=89";
-import { quoteHtml } from "./view-today.js?v=89";
+import { state } from "./state.js?v=90";
+import { esc } from "./util.js?v=90";
+import { monthLog, todayStr, allMemos } from "./core.js?v=90";
+import { quoteHtml } from "./view-today.js?v=90";
 
 export const MEMO_STEP = 10;
 

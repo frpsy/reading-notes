@@ -1,26 +1,26 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=89";
-import { state } from "./state.js?v=89";
-import { setRenderer, render } from "./bus.js?v=89";
-import { initPrefs, saveFolded } from "./prefs.js?v=89";
-import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=89";
-import { initSync, removeBook } from "./sync.js?v=89";
-import { onAuth } from "./session.js?v=89";
-import { currentRoute } from "./router.js?v=89";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=89";
-import { loginView, loadingView } from "./view-common.js?v=89";
-import { libraryView, activityView, resumeBookId } from "./view-library.js?v=89";
-import { todayView, layoutRibbon, planOf, targetKey, gapOf } from "./view-today.js?v=89";
-import { logView, MEMO_STEP } from "./view-log.js?v=89";
-import { settingsView } from "./view-settings.js?v=89";
-import { bookView, fillMemos } from "./view-book.js?v=89";
-import { yearView } from "./view-year.js?v=89";
-import { patchView, resetPatch } from "./patch.js?v=89";
-import { formView, bindForm } from "./view-form.js?v=89";
-import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=89";
+import * as store from "./store.js?v=90";
+import { state } from "./state.js?v=90";
+import { setRenderer, render } from "./bus.js?v=90";
+import { initPrefs, saveFolded } from "./prefs.js?v=90";
+import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=90";
+import { initSync, removeBook } from "./sync.js?v=90";
+import { onAuth } from "./session.js?v=90";
+import { currentRoute } from "./router.js?v=90";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=90";
+import { loginView, loadingView } from "./view-common.js?v=90";
+import { libraryView, activityView, resumeBookId } from "./view-library.js?v=90";
+import { todayView, layoutRibbon, planOf, targetKey, gapOf } from "./view-today.js?v=90";
+import { logView, MEMO_STEP } from "./view-log.js?v=90";
+import { settingsView } from "./view-settings.js?v=90";
+import { bookView, fillMemos } from "./view-book.js?v=90";
+import { yearView } from "./view-year.js?v=90";
+import { patchView, resetPatch } from "./patch.js?v=90";
+import { formView, bindForm } from "./view-form.js?v=90";
+import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=90";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=89";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=89";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=90";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=90";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
@@ -198,7 +198,10 @@ view.addEventListener("click", function (e) {
     case "pick":
       // 손으로 처음 누르면 책을 뽑기만 합니다. 뽑힌 책을 누르거나 키보드·새 탭으로 열면 링크 그대로 이동합니다.
       if (e.detail === 0 || e.metaKey || e.ctrlKey || e.shiftKey || el.classList.contains("on")) break;
-      e.preventDefault(); state.ui.pick = el.dataset.id; render();
+      e.preventDefault(); state.ui.pick = el.dataset.id;
+      // 위쪽 책장의 책 정보가 사라져도 누른 책이 손끝에서 달아나지 않게, 줄어든 만큼 스크롤을 맞춥니다.
+      var was = el.getBoundingClientRect().top; render();
+      var now = view.querySelector(".spine.on"); if (now) window.scrollBy(0, now.getBoundingClientRect().top - was);
       // 책장이 여러 줄이면 책 정보가 화면 밖에 있을 수 있어, 가려진 만큼만 내립니다(하단 탭 높이는 CSS scroll-margin).
       var pk = view.querySelector(".pick");
       if (pk) pk.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });

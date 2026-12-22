@@ -155,7 +155,7 @@ try {
     await added.waitFor();
     assert.equal(await page.locator('[data-act="filter"][data-v="todo"]').getAttribute('aria-pressed'), 'true', '독서 예정 목록이 바로 보임');
     // 상태는 필터·묶음 제목이 알려 주므로 카드에는 칩 대신 '아직 시작 전'만 표시합니다(디자인 v7).
-    assert.match(await added.locator('.book-sub').innerText(), /아직 시작 전/);
+    assert.equal(await added.locator('.book-prog').count(), 0, '시작하지 않은 책에는 진행 막대가 없음');
     assert.equal(await added.locator('.chip').count(), 0, '필터된 목록 카드에는 상태 칩 없음');
     assert.equal(await added.locator('.book-next').count(), 0, '시작 전에는 이어 읽기 안내 없음');
     const key = (await added.getAttribute('href')).slice('#book-'.length);
@@ -327,13 +327,16 @@ try {
   await step("서재 검색(입력 중 커서 유지)", async () => {
     await page.goto(base + "#library");
     const q = page.locator('input[data-act="search"]');
+    // 첫 글자를 칠 때 입력칸을 새로 만들면 한글 조합이 끊깁니다.
+    await q.evaluate(el => { window.__q = el; });
     await q.fill("인생");
+    assert.equal(await q.evaluate(el => el === window.__q), true, "검색칸은 그대로 남음");
     await page.keyboard.type("의");
     assert.equal(await q.inputValue(), "인생의");
     assert.equal(await page.evaluate(() => document.activeElement.dataset.act), "search");
     assert.equal(await view.locator("a.spine, a.book").count(), 1);
     await q.fill("없는책제목");
-    await view.getByText("검색 결과가 없습니다.").waitFor();
+    await view.getByText("검색 결과가 없습니다").waitFor();
     await q.fill("");
   });
 
