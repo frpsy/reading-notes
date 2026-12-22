@@ -72,15 +72,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) { e.respondWith(networkFirst(req)); return; }
-  // 버전이 박힌 Firebase SDK 와 글꼴 파일은 바뀌지 않으므로 보관본을 먼저 씁니다.
-  if (req.url.startsWith(FB + "/") || url.hostname === "fonts.gstatic.com") { e.respondWith(cacheFirst(req)); return; }
-  // 글꼴 목록 CSS 는 네트워크 우선, 없으면 보관본
-  if (url.hostname === "fonts.googleapis.com") {
-    e.respondWith((async () => {
-      const c = await caches.open(CACHE);
-      try { const r = await fetch(req); if (r.ok) await c.put(req, r.clone()); return r; }
-      catch (err) { const hit = await c.match(req); if (hit) return hit; throw err; }
-    })());
-  }
+  // 버전이 박힌 Firebase SDK 는 바뀌지 않으므로 보관본을 먼저 씁니다.
+  if (req.url.startsWith(FB + "/")) { e.respondWith(cacheFirst(req)); return; }
   // 그 밖(Firestore·로그인 통신 등)은 손대지 않습니다.
 });

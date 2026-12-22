@@ -3,7 +3,7 @@
 > 매 대화에 읽히는 파일이라 상시 규칙만 둔다. **화면·CSS·디자인을 바꿀 때는 먼저 `docs/ui-checklist.md`를 읽는다**(책 화면 디자인 기준과 UI 결함 예방 체크리스트).
 
 ## 구조
-- 빌드 없는 정적 사이트(바닐라 JS ES 모듈). 외부 라이브러리는 Firebase SDK(gstatic CDN)와 구글 폰트만.
+- 빌드 없는 정적 사이트(바닐라 JS ES 모듈). 외부 라이브러리는 Firebase SDK(gstatic CDN)만. 글꼴은 기기 기본 고딕(`--sans`) 하나만 쓰고 웹 글꼴을 넣지 않는다(사용자 지시 2026-12-22).
 - 순수 로직 `js/core.js`(테스트 `tests/core.test.js`). 진입점 `js/app.js`는 그리기·이벤트 연결만, 전역 상태는 `js/state.js`의 `state` 하나.
 - 모듈: `bus` 다시 그리기 · `sync`/`sync-core` 저장·병합 · `undo` · `session` 로그인·실시간 목록 · `prefs` · `router` · `catalog` · `util` · `patch` 부분 갱신 · `records` 휴지통·내보내기 · `actions` 책 화면 동작 · 화면 `view-common/today/library/log/settings/book/year/form`. 새 모듈은 `sw.js` `SHELL`과 이 목록에 추가한다.
 - 저장소 접근은 `js/store.js`·`js/store-core.js`에서만. 허용 계정 로그인 전용(체험 모드 없음), 계정별 대기열은 localStorage, 실패를 숨기지 않고 트랜잭션으로 바뀐 항목만 병합.

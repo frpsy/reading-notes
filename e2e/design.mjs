@@ -117,7 +117,7 @@ try{
        if(['today','library','log'].includes(label)){
         for(const el of await page.locator('#view button:visible, #view a:visible, #tabbar a:visible').all()){
          const box=await el.boundingBox();
-         assert.ok(await el.evaluate(e=>e.matches('.tab'))||box.height>=(await el.evaluate(e=>e.matches('.t-head a'))?36:43.5),`${name} ${width} ${label} touch height ${box.height} ${await el.innerText()}`);
+         assert.ok(await el.evaluate(e=>e.matches('.tab'))||box.height>=43.5,`${name} ${width} ${label} touch height ${box.height} ${await el.innerText()}`);
         }
         const contrast=await page.evaluate(()=>{
           const root=getComputedStyle(document.documentElement);

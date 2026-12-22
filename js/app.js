@@ -1,26 +1,26 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=88";
-import { state } from "./state.js?v=88";
-import { setRenderer, render } from "./bus.js?v=88";
-import { initPrefs, saveFolded } from "./prefs.js?v=88";
-import { initUndo, mutate, hideToast } from "./undo.js?v=88";
-import { initSync, removeBook } from "./sync.js?v=88";
-import { onAuth } from "./session.js?v=88";
-import { currentRoute } from "./router.js?v=88";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=88";
-import { loginView, loadingView } from "./view-common.js?v=88";
-import { libraryView, activityView, resumeBookId } from "./view-library.js?v=88";
-import { todayView, layoutRibbon, planOf, targetKey } from "./view-today.js?v=88";
-import { logView, MEMO_STEP } from "./view-log.js?v=88";
-import { settingsView } from "./view-settings.js?v=88";
-import { bookView, fillMemos } from "./view-book.js?v=88";
-import { yearView } from "./view-year.js?v=88";
-import { patchView, resetPatch } from "./patch.js?v=88";
-import { formView, bindForm } from "./view-form.js?v=88";
-import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=88";
+import * as store from "./store.js?v=89";
+import { state } from "./state.js?v=89";
+import { setRenderer, render } from "./bus.js?v=89";
+import { initPrefs, saveFolded } from "./prefs.js?v=89";
+import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=89";
+import { initSync, removeBook } from "./sync.js?v=89";
+import { onAuth } from "./session.js?v=89";
+import { currentRoute } from "./router.js?v=89";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=89";
+import { loginView, loadingView } from "./view-common.js?v=89";
+import { libraryView, activityView, resumeBookId } from "./view-library.js?v=89";
+import { todayView, layoutRibbon, planOf, targetKey, gapOf } from "./view-today.js?v=89";
+import { logView, MEMO_STEP } from "./view-log.js?v=89";
+import { settingsView } from "./view-settings.js?v=89";
+import { bookView, fillMemos } from "./view-book.js?v=89";
+import { yearView } from "./view-year.js?v=89";
+import { patchView, resetPatch } from "./patch.js?v=89";
+import { formView, bindForm } from "./view-form.js?v=89";
+import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=89";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=88";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=88";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=89";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=89";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
@@ -161,6 +161,22 @@ view.addEventListener("click", function (e) {
       // 줄이 그대로 남아 있어 다시 누르면 취소됩니다(알림 없음). 책이 도중에 바뀌지 않게 지금 책을 고정합니다.
       var tb = state.books.get(el.dataset.id), tc = +el.dataset.i;
       if (tb && tb.chapters[tc]) { state.ui.todayId = tb.id; mutate(tb, function () { toggle(tb, tc); }); }
+      break;
+    }
+    case "today-fill": {
+      // 여러 챕터를 이어 읽었을 때 앞의 빈 챕터를 한 번에 체크합니다. 여러 줄이 바뀌므로 되돌리기를 함께 보여 줍니다.
+      var fb = state.books.get(el.dataset.id), idx = fb ? gapOf(fb, planOf(fb)) : [];
+      if (!idx.length) break;
+      state.ui.todayId = fb.id;
+      mutate(fb, function () { idx.forEach(function (k) { toggle(fb, k); }); });
+      var stamps = idx.map(function (k) { return fb.chapters[k].done; });
+      if (stamps.every(Boolean)) offerUndo(idx.length + "챕터를 읽음으로 표시했습니다", function () {
+        var nb = state.books.get(fb.id); if (!nb) return;
+        // 그 사이 다시 바뀐 챕터는 건드리지 않습니다.
+        var back = idx.filter(function (k, n) { return nb.chapters[k] && nb.chapters[k].done === stamps[n]; });
+        if (back.length) mutate(nb, function () { back.forEach(function (k) { toggle(nb, k); }); });
+      });
+      var head = view.querySelector(".t-head h1"); if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }); }
       break;
     }
     case "today-more": {
