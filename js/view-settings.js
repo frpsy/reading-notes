@@ -1,7 +1,7 @@
 // 설정 화면입니다(책 찾기는 책 추가 화면으로 합쳤습니다).
-import { state } from "./state.js?v=85";
-import { esc } from "./util.js?v=85";
-import { themeLabel, fontScaleState } from "./prefs.js?v=85";
+import { state } from "./state.js?v=86";
+import { esc } from "./util.js?v=86";
+import { themeLabel, fontScaleState } from "./prefs.js?v=86";
 
 // 글자 크기 조절: 눌러 바로 전체 화면에 적용하고 이 기기에 저장합니다(5% 단위).
 function fontScaleItem() {
@@ -19,8 +19,6 @@ export function settingsView() {
     '<section class="settings-section"><h2 class="sec">화면</h2><div class="settings-item"><span>화면 테마</span><button class="btn sm" id="theme" type="button">' + themeLabel() + '</button></div>' +
     fontScaleItem() + '</section>' +
     '<section class="settings-section"><h2 class="sec">독서 기록</h2>' +
-    '<a class="settings-item settings-link" href="#activity"><span>독서 활동</span><span aria-hidden="true">›</span></a>' +
-    '<a class="settings-item settings-link" href="#year"><span>연간 기록</span><span aria-hidden="true">›</span></a>' +
     '<a class="settings-item settings-link" href="#records"><span>기록 백업 · 휴지통</span><span aria-hidden="true">›</span></a></section>' +
     '<section class="settings-section"><h2 class="sec">계정</h2><div class="settings-item"><span class="settings-account">' + esc(state.userEmail || '로그인 계정') + '</span>' + logout + '</div></section>';
 }

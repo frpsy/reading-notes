@@ -1,6 +1,6 @@
 // 여러 화면이 함께 쓰는 조각(표지, 칩, 로그인 화면 등)입니다.
-import { state } from "./state.js?v=85";
-import { esc, hue } from "./util.js?v=85";
+import { state } from "./state.js?v=86";
+import { esc, hue } from "./util.js?v=86";
 
 export var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 export var DASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>';
@@ -14,6 +14,7 @@ export function coverHtml(b, lg, status) {
   return '<span class="cover' + (lg ? ' lg' : '') + (status === 'reading' ? ' marked' : '') + '" style="--h:' + hue(b.title || '') + '" aria-hidden="true">' + esc(ch) + '</span>';
 }
 export function chipHtml(m) { return '<span class="chip ' + m.status + '">' + ST[m.status] + '</span>'; }
+export function emptyHtml() { return '<div class="empty"><h2>아직 담은 책이 없습니다</h2><p>준비된 책을 담거나 목차를 붙여 넣어 책을 추가해 보세요.</p><a class="btn primary" href="#add">책 추가</a></div>'; }
 export function loadingView() { return '<p class="muted" role="status" aria-live="polite">불러오는 중…</p>'; }
 export function notFound() { return '<p>이 책을 찾을 수 없습니다.</p><p><a href="#library">서재로 돌아가기</a></p>'; }
 

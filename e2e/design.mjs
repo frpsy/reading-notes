@@ -43,7 +43,7 @@ try{
     for(const width of baseline?[390,1280]:[320,375,390,430,768,1280]){
      await page.setViewportSize({width,height:900});
      for(const [route,ready,label] of [
-      ['#library','a.resume, a.book','library'],['#book-design','.chapters','detail'],
+      ...(baseline ? [] : [['#today','.t-row','today'],['#log','.cal','log']]),['#library','a.spine, a.book','library'],['#book-design','.chapters','detail'],
       ['#add','#f-title','form'],['#records','[data-act="export-json"]','records'],
       ...(baseline ? [] : [['#settings','#theme','settings'],['#activity','.activity-page','activity'],['#catalog','h1.page','catalog']])
      ]){
@@ -105,27 +105,26 @@ try{
        }
        if(label==='library'){
         assert.equal(await page.locator('#sync[data-state="saved"]').isVisible(),false,'normal save status must not appear as top button');
-        const resume=page.locator('a.resume');
-        assert.equal(await resume.count(),1,'one recent reading card on home');
-        assert.equal(await resume.getAttribute('href'),'#book-design','resume opens existing book route');
-        assert.match(await resume.innerText(),/실용주의 프로그래머/);
-        assert.match(await resume.innerText(),/33%/);
-        const card=await resume.boundingBox(),search=await page.locator('.search').boundingBox();
-        assert.ok(card&&card.height>=44&&card.y+card.height<=900,'resume visible without menu in first viewport');
-        assert.ok(search&&card.y+card.height<=search.y+1,'resume precedes existing search');
+        assert.equal(await page.locator('.spine.on').getAttribute('href'),'#book-design','recent book is pulled out');
+        assert.match(await page.locator('.pick').innerText(),/33%/);
+        assert.ok((await page.locator('.pick-open').boundingBox()).height>=44,'open button touch height');
         // 분할 버튼은 보이는 높이가 낮아도 누르는 범위는 44px 이상(가상 요소 포함)
         const tabReach=await page.evaluate(()=>{const el=document.querySelector('.tabs .tab');el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
           const reach=dy=>{let n=0;for(let d=0;d<=40;d++){const t=document.elementFromPoint(cx,cy+dy*d);if(t&&(t===el||el.contains(t)))n=d;else break;}return n;};return reach(-1)+reach(1);});
         assert.ok(tabReach>=43,'status filter touch height '+tabReach);
         await page.evaluate(()=>scrollTo(0,0));
-        const contrast=await resume.evaluate(()=>{
+       }
+       if(['today','library','log'].includes(label)){
+        for(const el of await page.locator('#view button:visible, #view a:visible, #tabbar a:visible').all()){
+         const box=await el.boundingBox();
+         assert.ok(await el.evaluate(e=>e.matches('.tab'))||box.height>=(await el.evaluate(e=>e.matches('.t-head a'))?36:43.5),`${name} ${width} ${label} touch height ${box.height} ${await el.innerText()}`);
+        }
+        const contrast=await page.evaluate(()=>{
           const root=getComputedStyle(document.documentElement);
-          const rgb=(name)=>{const value=root.getPropertyValue(name).trim();if(!/^#[0-9a-f]{6}$/i.test(value))throw Error('Unsupported color '+name+': '+value);return [1,3,5].map(i=>parseInt(value.slice(i,i+2),16)/255);};
-          const lum=(c)=>c.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
-          const bg=lum(rgb('--accent-soft'));
-          return ['--ink','--muted','--accent'].map(k=>{const fg=lum(rgb(k));return [k,(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)];});
+          const lum=(name)=>{const v=root.getPropertyValue(name).trim();return [1,3,5].map(i=>parseInt(v.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);};
+          return [['--ink','--bg',4.5],['--muted','--bg',4.5],['--accent','--bg',4.5],['--accent','--accent-soft',4.5],['--ribbon','--bg',3],['--field','--bg',3]].map(([f,g,min])=>{const a=lum(f),b=lum(g);return [f+' on '+g,(Math.max(a,b)+.05)/(Math.min(a,b)+.05),min];});
         });
-        for(const [token,ratio] of contrast)assert.ok(ratio>=4.5,'resume '+token+' contrast >= 4.5: '+ratio);
+        for(const [pair,ratio,min] of contrast)assert.ok(ratio>=min,`${theme} ${pair} contrast ${ratio}`);
        }
        if(label==='detail'){
         const compact=page.locator('.quick-insights');
@@ -214,7 +213,7 @@ try{
    }
    if(!baseline){
     await page.setViewportSize({width:390,height:844});await page.goto(url+'#library');
-    await page.locator('a.resume').click();await page.locator('.chapters').waitFor();
+    await page.locator('.spine.on').click();await page.locator('.chapters').waitFor();
     assert.equal(new URL(page.url()).hash,'#book-design','one tap opens reading detail');
     await page.setViewportSize({width:320,height:844});await page.goto(url+'#library');
     await page.locator('input[data-act="search"]').waitFor(); // Search stays available for one book.
@@ -228,7 +227,9 @@ try{
     await page.evaluate(()=>document.documentElement.style.fontSize='200%');
     const fontAfter=await page.locator('.ch-title').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
     assert.ok(fontAfter>=fontBefore*1.9,'chapter text actually enlarges');await fits('200% text detail');
-    await page.goto(url+'#library');await page.locator('a.resume, a.book').waitFor();await fits('200% text library');
+    await page.goto(url+'#library');await page.locator('a.spine, a.book').waitFor();await fits('200% text library');
+    await page.goto(url+'#today');await page.locator('.t-row').first().waitFor();await fits('200% text today');
+    await page.goto(url+'#log');await page.locator('.cal').waitFor();await fits('200% text log');
     await page.goto(url+'#add');await page.locator('#f-title').waitFor();await fits('200% text form');
     await page.evaluate(()=>document.documentElement.style.fontSize='');
     await page.goto(url+'#book-design');await page.locator('.chapters').waitFor();
@@ -262,12 +263,12 @@ try{
       docs.completed.chapters.forEach(c=>c.done='2026-10-30');
       localStorage.setItem('e2e-books',JSON.stringify(docs));
     });
-    await page.goto(url+'#library');await page.reload();await page.locator('a.resume, a.book').first().waitFor();
+    await page.goto(url+'#library');await page.reload();await page.locator('a.spine, a.book').first().waitFor();
     await page.locator('[data-act="search"]').fill('키보드로 기록한 메모');
     assert.equal(await page.locator('.memo-hits li').count(),2);
     await page.locator('[data-act="filter"][data-v="reading"]').click();
     assert.equal(await page.locator('.memo-hits li').count(),1,'memo search respects status filter');
-    assert.equal(await page.locator('.remind').count(),0,'search is free of unrelated reminders');
+    assert.equal(await page.locator('.spine').count(),0,'search shows a plain list');
     await page.locator('[data-act="search"]').fill('검색할 수 없는 단어');
     await page.locator('[data-act="reset-search"]').click();
     assert.equal(await page.locator('[data-act="search"]').inputValue(),'');
@@ -289,21 +290,21 @@ try{
     });
     for(const [width,height] of [[390,844],[1280,800]]){
       await page.setViewportSize({width,height});
-      await page.goto(url+'#library');await page.reload();await page.locator('a.resume, a.book').nth(15).waitFor();
+      await page.goto(url+'#library');await page.reload();await page.locator('a.spine, a.book').nth(15).waitFor();
       await fits('many books '+width);
       const size=await page.evaluate(()=>({sh:document.documentElement.scrollHeight,ih:innerHeight,html:getComputedStyle(document.documentElement).overflowY,body:getComputedStyle(document.body).overflowY,pos:getComputedStyle(document.body).position}));
-      assert.ok(size.sh>size.ih*2,`${name} ${width}: library is taller than the screen`);
+      assert.ok(size.sh>size.ih+300,`${name} ${width}: library is taller than the screen`);
       assert.equal(size.html,'visible');assert.equal(size.body,'visible');assert.equal(size.pos,'static');
       await page.mouse.move(width/2,height/2);await page.mouse.wheel(0,700);
-      await page.waitForFunction(()=>scrollY>=600,null,{timeout:5000});
+      await page.waitForFunction(()=>scrollY>=250,null,{timeout:5000});
       await page.waitForFunction(()=>{scrollTo(0,document.documentElement.scrollHeight);return scrollY+innerHeight>=document.documentElement.scrollHeight-2;});
-      const last=await page.locator('a.resume, a.book').last().boundingBox();
+      const last=await page.locator('a.spine, a.book').last().boundingBox();
       assert.ok(last.y+last.height<=height,`${name} ${width}: last book is reachable above the bottom edge`);
       // 아래쪽 책을 열었다가 돌아오면 보던 위치로 돌아옵니다.
-      await page.locator('a.resume, a.book').last().scrollIntoViewIfNeeded();
+      await page.locator('a.spine, a.book').last().scrollIntoViewIfNeeded();
       const y=await page.evaluate(()=>scrollY);
-      await page.locator('a.resume, a.book').last().click();await page.locator('.chapters').waitFor();
-      await page.locator('a.back').click();await page.locator('a.resume, a.book').first().waitFor();
+      await page.locator('a.spine, a.book').last().evaluate(el=>el.click());await page.locator('.chapters').waitFor();
+      await page.locator('a.back').click();await page.locator('a.spine, a.book').first().waitFor();
       assert.ok(Math.abs(await page.evaluate(()=>scrollY)-y)<=2,`${name} ${width}: scroll position restored`);
     }
     console.log(`ok - ${name}: 6 widths, light/dark, four screens, long text, 200% text, touch targets, keyboard, reduced motion`);

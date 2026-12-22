@@ -5,7 +5,7 @@
 ## 구조
 - 빌드 없는 정적 사이트(바닐라 JS ES 모듈). 외부 라이브러리는 Firebase SDK(gstatic CDN)와 구글 폰트만.
 - 순수 로직 `js/core.js`(테스트 `tests/core.test.js`). 진입점 `js/app.js`는 그리기·이벤트 연결만, 전역 상태는 `js/state.js`의 `state` 하나.
-- 모듈: `bus` 다시 그리기 · `sync`/`sync-core` 저장·병합 · `undo` · `session` 로그인·실시간 목록 · `prefs` · `router` · `catalog` · `util` · `patch` 부분 갱신 · `records` 휴지통·내보내기 · `actions` 책 화면 동작 · 화면 `view-common/library/settings/book/year/form`. 새 모듈은 `sw.js` `SHELL`과 이 목록에 추가한다.
+- 모듈: `bus` 다시 그리기 · `sync`/`sync-core` 저장·병합 · `undo` · `session` 로그인·실시간 목록 · `prefs` · `router` · `catalog` · `util` · `patch` 부분 갱신 · `records` 휴지통·내보내기 · `actions` 책 화면 동작 · 화면 `view-common/today/library/log/settings/book/year/form`. 새 모듈은 `sw.js` `SHELL`과 이 목록에 추가한다.
 - 저장소 접근은 `js/store.js`·`js/store-core.js`에서만. 허용 계정 로그인 전용(체험 모드 없음), 계정별 대기열은 localStorage, 실패를 숨기지 않고 트랜잭션으로 바뀐 항목만 병합.
 - 데이터 `readingUsers/{uid}/books/{bookId}`. 구조를 바꾸면 `normalizeBook`·백업 형식·`firestore.rules.reading`(정본)·`rules-test/firestore.test.mjs`를 함께 고친다. Firebase 프로젝트는 전용 `chaekgalpi-reading`. 콘솔 규칙 게시는 사용자 승인 후에만.
 - 사용자 입력은 `escapeHtml`, 오류 문구는 `friendlyError`(한국어).
@@ -18,6 +18,7 @@
 - 화면 파일을 바꾸면 손으로 고치지 말고 `npm run bump -- js|css|all`로 `?v=`를 올린다(app.js·모든 import·modulepreload를 같은 번호로, 테스트가 확인). `style.css`에 `@import`를 두지 않는다. 새 파일은 `SHELL`과 배포 `cp` 줄 확인.
 
 ## 핵심 화면 원칙 (상세는 docs/ui-checklist.md)
+- 탭은 오늘·서재·기록 셋이고 앱을 열면 「오늘」이다. 결정 이유와 규칙은 `docs/design-v10.md`에 있다.
 - 책 상세에서 가장 중요한 것은 챕터 진도 체크다. 줄 어디를 눌러도 체크·취소, 팝업 없음, 깜박임 없음.
 - 방금 저장·삭제한 책은 10초 동안 더 오래된 서버 응답으로 되돌리지 않는다(`state.recent`).
 - 정상 저장 완료는 화면에 아무것도 남기지 않는다. 0.8초 넘는 저장·실패·오프라인·재시도만 보인다.

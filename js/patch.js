@@ -6,7 +6,7 @@ var prev = null, prevKey = null;
 function sigOf(el) {
   // 서재 검색칸은 사용자가 입력 중이므로 통째로 바꾸지 않고(커서·IME 유지) 값만 맞춥니다.
   if (el.tagName === 'INPUT' && el.classList.contains('search')) return { input: true };
-  if (el.classList.contains('chapters') || el.classList.contains('books')) return { kids: Array.from(el.children).map(function (k) { return k.outerHTML; }), keyed: el.classList.contains('books') };
+  if (el.classList.contains('chapters') || el.classList.contains('t-list') || el.classList.contains('books')) return { kids: Array.from(el.children).map(function (k) { return k.outerHTML; }), keyed: el.classList.contains('books') };
   return { html: el.outerHTML };
 }
 
