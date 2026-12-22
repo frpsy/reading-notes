@@ -315,6 +315,39 @@ export function nextLeafIndex(book) {
   return i === undefined ? -1 : i;
 }
 
+// 이어 읽을 한 권: 읽는 중이고 남은 챕터가 있는 책 가운데 가장 최근에 읽은 책. all 은 {b, m} 목록
+export function pickResume(all) {
+  const reading = all.filter((x) => x.m.status === "reading" && nextLeafIndex(x.b) >= 0);
+  const when = (x) => x.m.last || x.m.start || "";
+  reading.sort((a, b) => when(b).localeCompare(when(a)) || (b.b.updatedAt || b.b.createdAt || 0) - (a.b.updatedAt || a.b.createdAt || 0));
+  return reading[0] || null;
+}
+
+// 오늘 읽을 챕터. 목표일이 있으면 아침에 남아 있던 양을 남은 날로 나눠(오늘 읽은 것도 포함해 하루 동안 값이 흔들리지 않음),
+// 목표가 없거나 지났으면 3챕터. target 은 '다음 챕터도 보기'로 늘린 개수입니다.
+export function todayPlan(book, { today = todayStr(), target = 0, cap = 12 } = {}) {
+  const ch = book.chapters || [];
+  const leaves = leavesOf(ch);
+  const read = leaves.filter((i) => ch[i].done === today);
+  const open = leaves.filter((i) => !ch[i].done);
+  const morning = read.length + open.length;
+  const goal = dnum(book.goalDate), left = goal == null ? null : goal - dnum(today);
+  const quota = left == null || left < 0 ? Math.min(3, morning) : Math.ceil(morning / Math.max(left, 1));
+  const need = target > quota ? target - read.length : Math.min(quota - read.length, cap);
+  const next = open.slice(0, Math.max(need, 0));
+  const idx = read.slice(-cap).concat(next).sort((a, b) => a - b);
+  let pages = null;
+  // 중간에 이미 읽은 챕터가 끼어 있으면 '몇 쪽부터 몇 쪽까지'가 틀리므로 이어진 때만 보여 줍니다.
+  const at = leaves.indexOf(idx[0]);
+  if (idx.length && idx.every((i, k) => ch[i].p != null && leaves[at + k] === i)) {
+    const last = idx[idx.length - 1];
+    const after = ch.slice(last + 1).find((c) => c.p != null);
+    const to = after ? Math.max(after.p - 1, ch[last].p) : book.totalPages;
+    if (to && to > ch[idx[0]].p) pages = { from: ch[idx[0]].p, to };
+  }
+  return { items: idx.map((i) => ({ i, t: ch[i].t, p: ch[i].p ?? null, done: !!ch[i].done })), quota, read: read.length, more: open.length > next.length, pages };
+}
+
 // "여기까지 읽음": 이 단위와 앞의 읽을 단위를 모두 완료 처리. 이미 완료한 날짜는 유지
 export function completeThrough(book, i, today = todayStr()) {
   const ch = book.chapters;
@@ -500,6 +533,35 @@ export function chartGeometry(book, m, today = todayStr()) {
 // 메모가 있는 챕터(목차 순서)
 export function memosOf(book) {
   return (book.chapters || []).map((c, i) => ({ i, t: c.t, memo: c.memo, done: c.done })).filter((x) => x.memo);
+}
+
+// 모든 책의 메모(챕터 메모와 독서 메모). 최근에 읽은 챕터부터, 날짜가 없는 것은 뒤로
+export function allMemos(books) {
+  const out = [];
+  books.forEach((b) => {
+    memosOf(b).forEach((x) => out.push({ id: b.id, title: b.title, i: x.i, t: x.t, memo: x.memo, date: x.done || "" }));
+    if (b.note) out.push({ id: b.id, title: b.title, i: -1, t: "", memo: b.note, date: metrics(b).last || "" });
+  });
+  return out.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+// 'YYYY-MM' 을 n달 옮깁니다.
+export function shiftMonth(ym, n) {
+  const k = +ym.slice(0, 4) * 12 + (+ym.slice(5, 7) - 1) + n;
+  return `${Math.floor(k / 12)}-${pad(k % 12 + 1)}`;
+}
+// 한 달 달력: 날짜별로 읽은 챕터, 1일의 요일(일=0), 날 수
+export function monthLog(books, ym) {
+  const days = {};
+  let chapters = 0;
+  books.forEach((b) => leavesOf(b.chapters || []).forEach((i) => {
+    const c = b.chapters[i];
+    if (!c.done || c.done.slice(0, 7) !== ym) return;
+    (days[c.done] = days[c.done] || []).push({ id: b.id, title: b.title, t: c.t });
+    chapters++;
+  }));
+  const y = +ym.slice(0, 4), mo = +ym.slice(5, 7);
+  return { ym, days, chapters, readDays: Object.keys(days).length, offset: new Date(y, mo - 1, 1).getDay(), length: new Date(y, mo, 0).getDate() };
 }
 
 // 제목·저자에 검색어가 들어 있는지(대소문자·공백 무시)

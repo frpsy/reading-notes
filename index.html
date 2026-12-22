@@ -17,38 +17,41 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
-<link rel="modulepreload" href="js/state.js?v=85">
-<link rel="modulepreload" href="js/bus.js?v=85">
-<link rel="modulepreload" href="js/util.js?v=85">
-<link rel="modulepreload" href="js/core.js?v=85">
-<link rel="modulepreload" href="js/prefs.js?v=85">
-<link rel="modulepreload" href="js/undo.js?v=85">
-<link rel="modulepreload" href="js/sync.js?v=85">
-<link rel="modulepreload" href="js/sync-core.js?v=85">
-<link rel="modulepreload" href="js/store.js?v=85">
-<link rel="modulepreload" href="js/store-core.js?v=85">
-<link rel="modulepreload" href="js/config.js?v=85">
-<link rel="modulepreload" href="js/session.js?v=85">
-<link rel="modulepreload" href="js/router.js?v=85">
-<link rel="modulepreload" href="js/catalog.js?v=85">
-<link rel="modulepreload" href="js/view-common.js?v=85">
-<link rel="modulepreload" href="js/view-library.js?v=85">
-<link rel="modulepreload" href="js/view-settings.js?v=85">
-<link rel="modulepreload" href="js/view-book.js?v=85">
-<link rel="modulepreload" href="js/view-year.js?v=85">
-<link rel="modulepreload" href="js/view-form.js?v=85">
-<link rel="modulepreload" href="js/patch.js?v=85">
-<link rel="modulepreload" href="js/actions.js?v=85">
+<link rel="modulepreload" href="js/state.js?v=86">
+<link rel="modulepreload" href="js/bus.js?v=86">
+<link rel="modulepreload" href="js/util.js?v=86">
+<link rel="modulepreload" href="js/core.js?v=86">
+<link rel="modulepreload" href="js/prefs.js?v=86">
+<link rel="modulepreload" href="js/undo.js?v=86">
+<link rel="modulepreload" href="js/sync.js?v=86">
+<link rel="modulepreload" href="js/sync-core.js?v=86">
+<link rel="modulepreload" href="js/store.js?v=86">
+<link rel="modulepreload" href="js/store-core.js?v=86">
+<link rel="modulepreload" href="js/config.js?v=86">
+<link rel="modulepreload" href="js/session.js?v=86">
+<link rel="modulepreload" href="js/router.js?v=86">
+<link rel="modulepreload" href="js/catalog.js?v=86">
+<link rel="modulepreload" href="js/view-common.js?v=86">
+<link rel="modulepreload" href="js/view-library.js?v=86">
+<link rel="modulepreload" href="js/view-today.js?v=86">
+<link rel="modulepreload" href="js/view-log.js?v=86">
+<link rel="modulepreload" href="js/view-settings.js?v=86">
+<link rel="modulepreload" href="js/view-book.js?v=86">
+<link rel="modulepreload" href="js/view-year.js?v=86">
+<link rel="modulepreload" href="js/view-form.js?v=86">
+<link rel="modulepreload" href="js/patch.js?v=86">
+<link rel="modulepreload" href="js/actions.js?v=86">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=87">
+<link rel="stylesheet" href="css/style.css?v=88">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap"></noscript>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="#library">책갈피</a>
+    <a class="brand" href="#today">책갈피</a>
+    <nav class="tabbar" id="tabbar" aria-label="화면 이동" hidden><a href="#today" data-tab="today">오늘</a><a href="#library" data-tab="library">서재</a><a href="#log" data-tab="log">기록</a></nav>
     <span class="top-r"><button class="sync" id="sync" type="button" aria-live="polite" data-state="pending">연결 중…</button><a class="settings-nav" id="settings-link" href="#settings" aria-label="설정" title="설정" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></a></span>
   </header>
   <p id="sync-detail" class="err" role="status" hidden></p>
@@ -56,6 +59,6 @@
   <main id="view"></main>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<script type="module" src="js/app.js?v=85"></script>
+<script type="module" src="js/app.js?v=86"></script>
 </body>
 </html>

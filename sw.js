@@ -8,7 +8,7 @@ const SHELL = [
   "./", "index.html", "manifest.webmanifest",
   "css/style.css", "js/app.js", "js/core.js", "js/store.js", "js/config.js",
   "js/store-core.js", "js/sync-core.js", "js/state.js", "js/bus.js", "js/util.js", "js/prefs.js", "js/sync.js", "js/undo.js",
-  "js/session.js", "js/router.js", "js/catalog.js", "js/view-common.js", "js/view-library.js",
+  "js/session.js", "js/router.js", "js/catalog.js", "js/view-common.js", "js/view-library.js", "js/view-today.js", "js/view-log.js",
   "js/view-book.js", "js/view-year.js", "js/view-form.js", "js/view-settings.js", "js/patch.js", "js/records.js", "js/actions.js",
   "icons/icon.svg", "icons/icon-192.png", "catalog/index.json",
 ];

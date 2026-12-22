@@ -1,24 +1,26 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=85";
-import { state } from "./state.js?v=85";
-import { setRenderer, render } from "./bus.js?v=85";
-import { initPrefs, saveFolded } from "./prefs.js?v=85";
-import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=85";
-import { initSync, removeBook } from "./sync.js?v=85";
-import { onAuth } from "./session.js?v=85";
-import { currentRoute } from "./router.js?v=85";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=85";
-import { loginView, loadingView } from "./view-common.js?v=85";
-import { libraryView, activityView, resumeBookId } from "./view-library.js?v=85";
-import { settingsView } from "./view-settings.js?v=85";
-import { bookView, fillMemos } from "./view-book.js?v=85";
-import { yearView } from "./view-year.js?v=85";
-import { patchView, resetPatch } from "./patch.js?v=85";
-import { formView, bindForm } from "./view-form.js?v=85";
-import { nextLeafIndex, completeThrough, friendlyError } from "./core.js?v=85";
+import * as store from "./store.js?v=86";
+import { state } from "./state.js?v=86";
+import { setRenderer, render } from "./bus.js?v=86";
+import { initPrefs, saveFolded } from "./prefs.js?v=86";
+import { initUndo, mutate, hideToast } from "./undo.js?v=86";
+import { initSync, removeBook } from "./sync.js?v=86";
+import { onAuth } from "./session.js?v=86";
+import { currentRoute } from "./router.js?v=86";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=86";
+import { loginView, loadingView } from "./view-common.js?v=86";
+import { libraryView, activityView, resumeBookId } from "./view-library.js?v=86";
+import { todayView, layoutRibbon, planOf, targetKey } from "./view-today.js?v=86";
+import { logView, MEMO_STEP } from "./view-log.js?v=86";
+import { settingsView } from "./view-settings.js?v=86";
+import { bookView, fillMemos } from "./view-book.js?v=86";
+import { yearView } from "./view-year.js?v=86";
+import { patchView, resetPatch } from "./patch.js?v=86";
+import { formView, bindForm } from "./view-form.js?v=86";
+import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=86";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=85";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=85";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=86";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=86";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
@@ -40,18 +42,27 @@ function draw() {
   if (state.phase === "boot") html = loadingView();
   else if (state.phase !== "app") html = loginView();
   else if (!state.ready) html = loadingView();
-  else if (r.name === "resume") { var rid = resumeBookId(); location.replace(rid ? '#book-' + rid : '#library'); return; }
+  else if (r.name === "resume") { var rid = resumeBookId(); location.replace(rid ? '#book-' + rid : '#today'); return; }
+  else if (r.name === "today") html = todayView();
   else if (r.name === "library") html = libraryView();
+  else if (r.name === "log") html = logView();
   else if (r.name === "book") html = bookView(r.id);
   else if (r.name === "records") html = recordsView();
   else if (r.name === "settings") html = settingsView();
   else if (r.name === "activity") html = activityView();
   else if (r.name === "year") html = yearView(r.year);
   else html = formView(r.id, r.from);
-  if (state.phase === "app" && state.ready && (r.name === "book" || r.name === "library")) patchView(view, html, r.name === "book" ? "book:" + r.id : "library");
+  // 하단 탭: 세 화면과 거기서 이어지는 화면에만. 책 상세와 입력 화면에서는 챕터 목록을 가리지 않게 숨깁니다.
+  var tab = { today: "today", library: "library", log: "log", activity: "log", year: "log", settings: "", records: "" }[r.name];
+  var tabbar = document.getElementById("tabbar"), tabs = state.phase === "app" && tab !== undefined;
+  tabbar.hidden = !tabs; document.body.classList.toggle("has-tabbar", tabs);
+  tabbar.querySelectorAll("a").forEach(function (a) { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  view.dataset.screen = state.phase === "app" && state.ready ? r.name : "";
+  if (state.phase === "app" && state.ready && (r.name === "book" || r.name === "library" || r.name === "today" || r.name === "log")) patchView(view, html, r.name === "book" ? "book:" + r.id : r.name);
   else { resetPatch(); view.innerHTML = html; }
   view.querySelectorAll('details[data-disclosure]').forEach(function (el) { if (disclosures.has(el.dataset.disclosure)) el.open = disclosures.get(el.dataset.disclosure); });
   if (state.phase === "app" && state.ready && r.name === "form" && (!r.id || state.books.has(r.id))) bindForm(r.id);
+  if (r.name === "today") layoutRibbon();
   if (fk) {
     var n = view.querySelector(fk);
     if (n) {
@@ -67,12 +78,13 @@ setRenderer(draw);
 var scrollPos = {};
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 document.addEventListener("click", function (e) {
-  if (e.target.closest && e.target.closest("a[href^='#']")) scrollPos[location.hash || "#library"] = window.scrollY;
+  if (e.target.closest && e.target.closest("a[href^='#']")) scrollPos[location.hash || "#today"] = window.scrollY;
 }, true);
 function applyJump() {
   var j = state.ui.jump, r = currentRoute();
   if (!j || r.name !== "book" || r.id !== j.id) return false;
   state.ui.jump = null;
+  if (j.goal) { var ins = document.querySelector(".book-insights"), gd = document.getElementById("d-goal"); if (ins && gd) { ins.open = true; gd.scrollIntoView({ block: "center" }); gd.focus({ preventScroll: true }); } return true; }
   if (j.i < 0) { var note = document.querySelector(".note-panel"); if (note) note.scrollIntoView({ block: "start" }); return true; }
   var b = state.books.get(j.id), changed = false;
   if (b && state.ui.onlyRemaining && b.chapters[j.i] && b.chapters[j.i].done) { state.ui.onlyRemaining = false; changed = true; }
@@ -93,8 +105,8 @@ function applyJump() {
 window.addEventListener("hashchange", function () {
   state.ui.confirmDel = null; state.ui.confirmReread = null; hideToast(); render();
   if (applyJump()) return;
-  var r = currentRoute(), keep = r.name === "library" || r.name === "year" || r.name === "settings" || r.name === "activity";
-  window.scrollTo(0, keep ? (scrollPos[location.hash || "#library"] || 0) : 0);
+  var r = currentRoute(), keep = r.name === "today" || r.name === "library" || r.name === "log" || r.name === "year" || r.name === "settings" || r.name === "activity";
+  window.scrollTo(0, keep ? (scrollPos[location.hash || "#today"] || 0) : 0);
 });
 
 /* ---------- 이벤트 ---------- */
@@ -142,20 +154,36 @@ view.addEventListener("click", function (e) {
       if (di) { var dd = di.closest('details'); if (dd) dd.open = true; di.focus(); try { if (di.showPicker) di.showPicker(); } catch (er) { /* 지원하지 않으면 초점만 */ } }
       break;
     }
-    case "resume-done": {
-      // 서재의 이어 읽기 카드에서 다음 챕터를 체크합니다. 잘못 눌렀을 때를 위해 잠시 되돌리기를 보여 줍니다.
-      var lb = state.books.get(el.dataset.id), li = lb ? nextLeafIndex(lb) : -1;
-      if (lb && li === +el.dataset.i) {
-        var lt = lb.chapters[li].t;
-        mutate(lb, function () { toggle(lb, li); });
-        var stamp = lb.chapters[li].done;
-        // 저장이 실패해 되돌려졌으면 안내하지 않습니다. 되돌리기는 그 사이 기록이 바뀌지 않았을 때만 합니다.
-        if (stamp) offerUndo('「' + lt + '」 읽음으로 표시했습니다', function () { var c = lb.chapters[li]; if (c && c.done === stamp) mutate(lb, function () { toggle(lb, li); }); });
-        // 마지막 챕터라 카드가 사라졌으면 키보드 초점을 쪽 제목으로 옮깁니다.
-        if (!document.querySelector('.resume-done')) { var h1 = document.querySelector('#view h1'); if (h1) { h1.tabIndex = -1; h1.focus(); } }
+    case "today-check": {
+      // 줄이 그대로 남아 있어 다시 누르면 취소됩니다(알림 없음). 책이 도중에 바뀌지 않게 지금 책을 고정합니다.
+      var tb = state.books.get(el.dataset.id), tc = +el.dataset.i;
+      if (tb && tb.chapters[tc]) { state.ui.todayId = tb.id; mutate(tb, function () { toggle(tb, tc); }); }
+      break;
+    }
+    case "today-more": {
+      var mb = state.books.get(el.dataset.id);
+      if (mb) {
+        var mp = planOf(mb), shown = mp.items.filter(function (x) { return !x.done; }).length;
+        state.ui.todayId = mb.id; state.ui.todayTarget.set(targetKey(mb.id), mp.read + shown + 3); render();
+        var row = view.querySelectorAll('.t-row[aria-checked="false"]')[shown]; if (row) row.focus({ preventScroll: true });
       }
       break;
     }
+    case "today-book":
+      state.ui.todayId = el.dataset.id; render(); window.scrollTo(0, 0);
+      var th = view.querySelector(".t-head h1"); if (th) { th.tabIndex = -1; th.focus({ preventScroll: true }); }
+      break;
+    case "goal-open":
+      state.ui.jump = { id: el.dataset.id, goal: true }; location.hash = "book-" + el.dataset.id;
+      break;
+    case "pick":
+      // 손으로 처음 누르면 책을 뽑기만 합니다. 뽑힌 책을 누르거나 키보드·새 탭으로 열면 링크 그대로 이동합니다.
+      if (e.detail === 0 || e.metaKey || e.ctrlKey || e.shiftKey || el.classList.contains("on")) break;
+      e.preventDefault(); state.ui.pick = el.dataset.id; render();
+      break;
+    case "log-month": state.ui.logMonth = shiftMonth(state.ui.logMonth || todayStr().slice(0, 7), el.dataset.key === "prev" ? -1 : 1); state.ui.logDay = null; render(); break;
+    case "log-day": state.ui.logDay = state.ui.logDay === el.dataset.v ? null : el.dataset.v; render(); break;
+    case "log-memos": state.ui.logMemos = (state.ui.logMemos || MEMO_STEP) + MEMO_STEP; render(); break;
     case "nextdone":
       if (b) { var ni = nextLeafIndex(b); if (ni >= 0) mutate(b, function () { toggle(b, ni); }); }
       break;
@@ -251,6 +279,17 @@ view.addEventListener("change", function (e) {
   if (!b) return;
   applyFieldChange(b, act, el);
 });
+
+window.addEventListener("resize", layoutRibbon);
+if (document.fonts) document.fonts.ready.then(layoutRibbon);
+// 앱을 켜 둔 채 날이 바뀌면 '오늘' 화면을 새 날짜로 다시 그립니다.
+var drawnDay = new Date().toDateString();
+function checkDay() {
+  if (document.hidden || drawnDay === new Date().toDateString()) return;
+  drawnDay = new Date().toDateString(); if (currentRoute().name === "today") render();
+}
+document.addEventListener("visibilitychange", checkDay);
+setInterval(checkDay, 60000);
 
 initPrefs();
 initUndo();
