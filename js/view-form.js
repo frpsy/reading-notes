@@ -1,10 +1,10 @@
 // 책 추가·정보 수정 화면: 준비된 책 담기(책 추가일 때), 목차 붙여넣기, 미리보기.
-import { state } from "./state.js?v=91";
-import { esc } from "./util.js?v=91";
-import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=91";
-import { persist } from "./sync.js?v=91";
-import { notFound, backHtml } from "./view-common.js?v=91";
-import { catalogHtml, catalogCount } from "./catalog.js?v=91";
+import { state } from "./state.js?v=93";
+import { esc } from "./util.js?v=93";
+import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=93";
+import { persist } from "./sync.js?v=93";
+import { notFound, backHtml } from "./view-common.js?v=93";
+import { catalogHtml, catalogCount } from "./catalog.js?v=93";
 
 function previewHtml(items) {
   if (!items.length) return '<p class="muted">목차를 붙여 넣으면 인식 결과가 여기에 표시됩니다.</p>';
@@ -28,7 +28,7 @@ export function formView(id, from) {
   var b = id ? state.books.get(id) : null;
   if (id && !b) return notFound();
   var v = { title: b ? b.title : '', author: b ? (b.author || '') : '', pages: b && b.totalPages ? b.totalPages : '', start: b ? (b.startDate || '') : '', goal: b ? (b.goalDate || '') : '', toc: b ? tocText(b) : '' };
-  return (b ? '<a class="back" href="#book-' + esc(b.id) + '">← 책으로 돌아가기</a>' : backHtml()) +
+  return (b ? '<a class="back" href="#book-' + esc(b.id) + '">‹ 책으로 돌아가기</a>' : backHtml()) +
     '<h1 class="page">' + (b ? '정보·목차 수정' : '책 추가') + '</h1>' +
     // 책 추가: '붙여 넣기'와 '준비된 책' 두 가지 방법을 탭으로 나눠 한 번에 하나만 보여 줍니다.
     (b ? '' : addTabs(from === 'catalog')) +

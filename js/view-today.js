@@ -1,8 +1,8 @@
 // 오늘: 앱을 열면 보이는 첫 화면. 오늘 읽을 챕터를 책을 열지 않고 바로 체크합니다.
-import { state } from "./state.js?v=91";
-import { esc, hue } from "./util.js?v=91";
-import { metrics as calcMetrics, dnum, todayStr, todayPlan, goalInfo, pickResume, allMemos } from "./core.js?v=91";
-import { CHECK, emptyHtml } from "./view-common.js?v=91";
+import { state } from "./state.js?v=93";
+import { esc } from "./util.js?v=93";
+import { metrics as calcMetrics, dnum, todayStr, todayPlan, goalInfo, pickResume } from "./core.js?v=93";
+import { CHECK, coverHtml, emptyHtml } from "./view-common.js?v=93";
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -37,18 +37,7 @@ function rowHtml(b, it, next) {
 
 function otherHtml(x) {
   const today = x.m.doneDates.filter(function (d) { return d === todayStr(); }).length;
-  return '<button type="button" class="t-book" data-act="today-book" data-id="' + esc(x.b.id) + '" style="--h:' + hue(x.b.title || '') + '"><span class="t-book-title">' + esc(x.b.title) + '</span><span class="t-book-sub">' + (x.m.status === 'todo' ? '아직 시작 전' : Math.round(x.m.pct * 100) + '%' + (today ? ' · 오늘 ' + today + '챕터' : '')) + '</span></button>';
-}
-
-// 전에 남긴 메모를 날마다 하나씩 다시 보여 줍니다. 같은 날에는 같은 메모가 나옵니다.
-function memoHtml() {
-  const list = allMemos(Array.from(state.books.values())).filter(function (x) { return x.date !== todayStr(); });
-  if (!list.length) return '';
-  const x = list[dnum(todayStr()) % list.length];
-  return '<section class="t-sec"><h2>전에 남긴 메모</h2>' + quoteHtml(x) + '</section>';
-}
-export function quoteHtml(x, when) {
-  return '<a class="quote" href="#book-' + esc(x.id) + '" data-act="jump" data-id="' + esc(x.id) + '" data-i="' + x.i + '"><span class="quote-text">' + esc(x.memo) + '</span><span class="quote-src">' + (when ? esc(when) + ' · ' : '') + esc(x.title) + (x.t ? ', ' + esc(x.t) : '') + '</span></a>';
+  return '<button type="button" class="t-book" data-act="today-book" data-id="' + esc(x.b.id) + '">' + coverHtml(x.b) + '<span><b>' + esc(x.b.title) + '</b><small>' + (x.m.status === 'todo' ? '아직 시작 전' : Math.round(x.m.pct * 100) + '%' + (today ? ' · 오늘 ' + today + '챕터' : '')) + '</small></span></button>';
 }
 
 // 오늘 읽은 마지막 챕터에 바로 메모를 남깁니다. 메모가 이미 있으면 권하지 않습니다.
@@ -65,39 +54,24 @@ export function gapOf(b, p) {
 }
 
 export function todayView() {
-  const all = allBooks();
-  if (!all.length) return '<h1 class="page">오늘</h1>' + emptyHtml();
+  const all = allBooks(), title = '<p class="t-date">' + dayText() + '</p><h1 class="page">오늘</h1>';
+  if (!all.length) return title + emptyHtml();
   const x = todayBook(all);
   const others = all.filter(function (o) { return o !== x && o.m.L && o.m.status === (x ? 'reading' : 'todo'); })
     .sort(function (a, b) { return (b.m.last || '').localeCompare(a.m.last || ''); });
-  const books = function (title) { return others.length ? '<section class="t-sec"><h2>' + title + '</h2><div class="t-books">' + others.map(otherHtml).join('') + '</div></section>' : ''; };
+  const books = function (name) { return others.length ? '<section class="t-side"><h2 class="sec">' + name + '</h2><div class="t-books">' + others.map(otherHtml).join('') + '</div></section>' : ''; };
   if (!x) {
-    return '<h1 class="page">오늘</h1><p class="t-none">' + (others.length ? '지금 읽는 책이 없습니다. 아래에서 시작할 책을 골라 보세요.' : '지금 읽는 책이 없습니다. <a href="#add">책 추가</a>') + '</p>' +
-      '<div class="t-side">' + books('읽을 책') + memoHtml() + '</div>';
+    return title + '<p class="t-none">' + (others.length ? '지금 읽는 책이 없습니다. 아래에서 시작할 책을 골라 보세요.' : '지금 읽는 책이 없습니다. <a href="#add">책 추가</a>') + '</p>' + books('읽을 책');
   }
   const b = x.b, p = planOf(b), finished = x.m.status === 'done';
   const next = p.items.find(function (it) { return !it.done; }), gap = gapOf(b, p);
-  const total = finished ? '책을 다 읽었습니다' : p.read === p.quota ? '오늘 읽을 만큼 다 읽었습니다' : p.read > p.quota ? '오늘 ' + p.read + '챕터를 읽었습니다' : '오늘 ' + p.quota + '챕터 중 ' + p.read + '챕터 읽음';
-  return '<div class="t-day"><span>' + dayText() + '</span>' + goalText(x) + '</div>' +
-    '<div class="t-head"><h1><a href="#book-' + esc(b.id) + '">' + esc(b.title) + '<span class="t-go" aria-hidden="true">›</span></a></h1>' +
-      '<p><strong role="status">' + total + '</strong>' + (p.pages ? '<span>' + p.pages.from + '~' + p.pages.to + '쪽</span>' : '') + '</p></div>' +
-    '<ul class="t-list" aria-label="오늘 읽을 챕터"><li class="t-ribbon" role="presentation" aria-hidden="true"><i></i></li>' + p.items.map(function (it) { return rowHtml(b, it, next ? next.i : -1); }).join('') + '</ul>' +
-    // 아래 묶음은 늘 같은 자리에 두어, 첫 체크 때도 목록과 끈이 새로 그려지지 않게 합니다(patch.js).
-    '<div class="t-foot"><div class="t-total">' +
-      (gap.length ? '<button type="button" class="t-fill" data-act="today-fill" data-id="' + esc(b.id) + '">앞의 ' + gap.length + '챕터도 읽음</button>' : '') +
-      (finished ? '<a class="t-more" href="#book-' + esc(b.id) + '">별점과 메모 남기기</a>' : p.more ? '<button type="button" class="t-more" data-act="today-more" data-id="' + esc(b.id) + '">다음 챕터도 보기</button>' : '') + '</div>' +
-      (finished ? '' : memoLink(b, p)) + '</div>' + '<div class="t-side">' + books('함께 읽는 책') + memoHtml() + '</div>';
-}
-
-// 책갈피 끈: 맨 위부터 이어서 읽은 마지막 챕터까지 내려옵니다. 줄 높이는 제목 길이에 따라 달라 그린 뒤에 잽니다.
-// 글꼴이 늦게 들어오거나 글자 크기가 바뀌어 줄 높이가 달라지면 다시 잽니다.
-let watched = null;
-const watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(function () { layoutRibbon(); }) : null;
-export function layoutRibbon() {
-  const list = document.querySelector('.t-list'), rib = list && list.querySelector('.t-ribbon i');
-  if (watcher && watched !== list) { watcher.disconnect(); if (list) watcher.observe(list); watched = list; }
-  if (!rib) return;
-  let last = null;
-  for (const li of list.querySelectorAll('.t-item')) { if (!li.classList.contains('on')) break; last = li; }
-  rib.style.height = last ? 'calc(var(--rib-top) + ' + Math.round(last.offsetTop + last.offsetHeight / 2) + 'px + 2.125rem)' : '';
+  const total = finished ? '책을 다 읽었습니다' : p.read >= p.quota ? '오늘 몫을 다 읽었습니다' : p.quota + '챕터 중 ' + p.read + '챕터';
+  return title +
+    '<div class="t-hero"><a href="#book-' + esc(b.id) + '">' + coverHtml(b, 'lg', true) + '</a><p>' + x.m.L + '챕터 중 ' + x.m.D + '챕터 읽음</p>' + goalText(x) + '</div>' +
+    '<div class="sec-h t-head"><h2 class="sec" tabindex="-1">오늘 읽을 챕터</h2><span role="status">' + total + '</span></div>' +
+    '<ul class="t-list" aria-label="오늘 읽을 챕터">' + p.items.map(function (it) { return rowHtml(b, it, next ? next.i : -1); }).join('') + '</ul>' +
+    // 아래 묶음은 늘 같은 자리에 두어, 첫 체크 때도 목록이 새로 그려지지 않게 합니다(patch.js).
+    '<div class="t-foot">' + (finished ? '' : memoLink(b, p)) +
+      (gap.length ? '<button type="button" class="t-link" data-act="today-fill" data-id="' + esc(b.id) + '">앞의 ' + gap.length + '챕터도 읽음</button>' : '') +
+      (finished ? '<a class="t-link" href="#book-' + esc(b.id) + '">별점과 메모 남기기</a>' : p.more ? '<button type="button" class="t-link" data-act="today-more" data-id="' + esc(b.id) + '">다음 챕터도 보기</button>' : '') + '</div>' + books('다른 책');
 }

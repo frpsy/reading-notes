@@ -13,7 +13,7 @@ test('책 찾기: 카드에 챕터 수·쪽수와 책 이름이 들어간 담기
   state.books.clear();
   state.catalog = [{ id: 'c-test', c }];
   const html = catalogHtml();
-  assert.match(html, /<div class="book cat-book"><span class="cover"/);
+  assert.match(html, /<div class="book cat-book"><span class="cover c\d"/);
   assert.match(html, /<span class="book-meta">\d+챕터( · \d+쪽)?<\/span>/);
   assert.match(html, /data-act="catadd" data-id="c-test" aria-label="[^"]+ 서재에 담기">담기<\/button>/);
   state.catalog = [];

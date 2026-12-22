@@ -1,5 +1,5 @@
 // 주소(해시)를 화면 종류로 바꿉니다.
-import { todayStr } from "./core.js?v=91";
+import { todayStr } from "./core.js?v=93";
 
 export function currentRoute() {
   var h = location.hash.replace(/^#/, ""), m;
@@ -10,6 +10,7 @@ export function currentRoute() {
   if (h === "add") return { name: "form", id: null };
   if (h === "library") return { name: "library" };
   if (h === "log") return { name: "log" };
+  if (h === "memos") return { name: "memos" };
   if (h === "resume") return { name: "resume" };
   if ((m = /^edit-(.+)$/.exec(h))) return { name: "form", id: m[1] };
   if ((m = /^book-(.+)$/.exec(h))) return { name: "book", id: m[1] };

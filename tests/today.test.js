@@ -6,7 +6,7 @@ const V = /js\/app\.js\?v=(\d+)/.exec(readFileSync(new URL('../index.html', impo
 const { state } = await import('../js/state.js?v=' + V);
 const { normalizeBook, todayPlan, todayStr, shiftMonth, monthLog, allMemos } = await import('../js/core.js?v=' + V);
 const { todayView } = await import('../js/view-today.js?v=' + V);
-const { logView } = await import('../js/view-log.js?v=' + V);
+const { logView, memosView } = await import('../js/view-log.js?v=' + V);
 
 const T = '2026-12-22';
 const mk = (n, done = {}, o = {}) => normalizeBook({ id: 'b', title: '책', startDate: '2026-12-01', ...o, chapters: Array.from({ length: n }, (_, i) => ({ t: `${i + 1}장`, lv: 0, p: o.noPage ? null : 10 + i * 10, done: done[i] || null, memo: '' })) });
@@ -55,8 +55,9 @@ test('오늘·기록 화면: 빈 상태와 제목·메모 이스케이프', () =
   const b = mk(4, { 0: todayStr() }, { title: '<b>책</b>' });
   b.chapters[1].memo = '<i>메모</i>'; b.chapters[1].t = '<u>장</u>';
   state.books.set('b', b);
-  for (const html of [todayView(), logView()]) { assert.doesNotMatch(html, /<b>책|<i>메모|<u>장/); assert.match(html, /&lt;i&gt;메모/); }
-  assert.match(todayView(), /오늘 3챕터 중 1챕터 읽음/);
+  for (const html of [todayView(), logView(), memosView()]) { assert.doesNotMatch(html, /<b>책|<i>메모|<u>장/); assert.match(html, /&lt;b&gt;책/); }
+  assert.match(memosView(), /&lt;i&gt;메모/);
+  assert.match(todayView(), /role="status">3챕터 중 1챕터</);
   state.books.clear();
 });
 
@@ -67,11 +68,12 @@ test('기록: 최근 읽은 날이 먼저 보이고, 달 이동 한계와 책별
   state.books.set('a', a); state.books.set('b', b);
   state.ui.logMonth = '2026-10'; state.ui.logDay = null;
   let html = logView();
-  assert.match(html, /10월 5일에 읽은 챕터<span>9</); assert.match(html, /3챕터 더 보기/);
-  assert.match(html, /class="log-ch" href="#book-a" data-act="jump" data-id="a" data-i="0"/);
+  assert.match(html, /10월 5일</); assert.match(html, /3챕터 더 보기/);
+  assert.match(html, /class="row" href="#book-a" data-act="jump" data-id="a" data-i="0"/);
   assert.match(html, /이번 달 보기/); assert.doesNotMatch(html, /이전 달" disabled/);
   state.ui.logBook = 'b'; state.ui.logMonth = '2026-09'; html = logView();
   assert.match(html, /이전 달" disabled/);
+  html = memosView();
   assert.match(html, /나 메모<\/span>/); assert.doesNotMatch(html, /quote-text">가 메모/);
   state.ui.logBook = ''; state.ui.logMonth = null; state.books.clear();
 });
