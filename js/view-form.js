@@ -1,10 +1,10 @@
 // 책 추가·정보 수정 화면: 준비된 책 담기(책 추가일 때), 목차 붙여넣기, 미리보기.
-import { state } from "./state.js?v=93";
-import { esc } from "./util.js?v=93";
-import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=93";
-import { persist } from "./sync.js?v=93";
-import { notFound, backHtml } from "./view-common.js?v=93";
-import { catalogHtml, catalogCount } from "./catalog.js?v=93";
+import { state } from "./state.js?v=94";
+import { esc } from "./util.js?v=94";
+import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=94";
+import { persist } from "./sync.js?v=94";
+import { notFound, backHtml } from "./view-common.js?v=94";
+import { catalogHtml, catalogCount } from "./catalog.js?v=94";
 
 function previewHtml(items) {
   if (!items.length) return '<p class="muted">목차를 붙여 넣으면 인식 결과가 여기에 표시됩니다.</p>';

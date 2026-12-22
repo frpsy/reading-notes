@@ -1537,3 +1537,42 @@ a.book{grid-template-columns:44px minmax(0,1fr) auto}
 .ch.leaf .ch-memo .memo-preview[open]>summary::after{content:"";transform:translateY(-30%) rotate(225deg)}
 .quick-insights .insights-toggle::after{transform:rotate(45deg)}
 .quick-insights[open] .insights-toggle::after{content:"";transform:rotate(225deg)}
+
+/* ===== 움직임(2026-12-23): 시작 화면과 누르는 느낌. 결과를 알려 주는 움직임은 js/motion.js ===== */
+#splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:var(--bg);animation:sp-out .3s 6s forwards}
+#splash p{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.02em;animation:sp-name .45s .45s backwards}
+.sp-book{position:relative;width:72px;height:104px;animation:sp-shift .7s .2s cubic-bezier(.5,0,.2,1) forwards}
+.sp-page,.sp-cover{position:absolute;inset:0;border-radius:3px 9px 9px 3px}
+.sp-page{display:flex;flex-direction:column;gap:11px;padding:24px 14px;background:var(--surface);box-shadow:0 10px 26px rgb(0 0 0 / .13)}
+.sp-page b{height:5px;border-radius:3px;background:var(--accent-soft);transform-origin:0 50%;animation:sp-line .35s .6s backwards,sp-wait 1.2s 1.3s ease-in-out infinite alternate}
+.sp-page b:nth-child(2){animation-delay:.68s,1.5s}
+.sp-page b:nth-child(3){width:60%;animation-delay:.76s,1.7s}
+.sp-cover{background:linear-gradient(90deg,rgb(0 0 0 / .2),rgb(255 255 255 / .1) 5%,transparent 9%),var(--accent);transform-origin:0 50%;animation:sp-open .7s .2s cubic-bezier(.5,0,.2,1) forwards}
+@keyframes sp-open{from{transform:perspective(560px) rotateY(0)}to{transform:perspective(560px) rotateY(-180deg)}}
+@keyframes sp-shift{to{transform:translateX(50%)}}
+@keyframes sp-line{from{transform:scaleX(0)}}
+@keyframes sp-wait{to{background-color:var(--accent)}}
+@keyframes sp-name{from{opacity:0;transform:translateY(8px)}}
+@keyframes sp-out{to{opacity:0;visibility:hidden}}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+@keyframes toast-in{from{opacity:0;translate:0 14px}}
+@keyframes tab-in{from{transform:scale(.8)}}
+.toast:not([hidden]){animation:toast-in .28s cubic-bezier(.22,.8,.24,1)}
+.book-menu[open]>.book-menu-items,.chapter-options[open]>.chapter-options-body{animation:drop .16s ease-out}
+.tabbar a[aria-current] svg{animation:tab-in .3s cubic-bezier(.3,1.5,.5,1)}
+/* 고른 탭의 흰 바탕을 따로 떼어 옆으로 미끄러지게 한다 */
+.tabs .tab{position:relative;isolation:isolate}
+.tabs .tab[aria-pressed="true"]{background:none;box-shadow:none}
+.tabs .tab[aria-pressed="true"]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:8px;background:var(--surface);box-shadow:0 1px 4px rgb(0 0 0 / .1)}
+.head>.cover,.tile .cover{position:relative}
+/* 누르는 동안 살짝 들어간다 */
+.tile .cover,.t-hero .cover,.t-book,.ico svg,.next-btn,.tabbar a svg,.t-dot{transition:scale .18s cubic-bezier(.22,.8,.24,1)}
+.tile:active .cover,.t-hero>a:active .cover{scale:.96}
+.t-book:active,.next-btn:active{scale:.97}
+.ico:active svg,.tabbar a:active svg,.t-row:active .t-dot{scale:.86}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important}
+  .tile:active .cover,.t-hero>a:active .cover,.t-book:active,.next-btn:active,.ico:active svg,.tabbar a:active svg,.t-row:active .t-dot{scale:none}
+  .sp-cover{display:none}
+  #splash{animation:sp-out 1ms 6s forwards!important}
+}
