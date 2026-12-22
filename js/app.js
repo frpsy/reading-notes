@@ -40,6 +40,7 @@ function draw() {
   var disclosures = new Map(sameScreen ? Array.from(view.querySelectorAll('details[data-disclosure]')).map(function (el) { return [el.dataset.disclosure, el.open]; }) : []);
   var r = currentRoute(), html;
   if (r.name === "today" || r.name === "library" || r.name === "log") state.ui.from = r.name;
+  else if (r.name === "activity" || r.name === "year") state.ui.from = "log";
   if (state.phase === "boot") html = loadingView();
   else if (state.phase !== "app") html = loginView();
   else if (!state.ready) html = loadingView();

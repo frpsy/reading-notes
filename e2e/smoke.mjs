@@ -1263,6 +1263,8 @@ try {
     const rating = await row.locator('.rating').boundingBox(), cover = await row.locator('.cover').boundingBox();
     assert.ok(rating.x >= cover.x + cover.width, '평점은 표지 오른쪽 정보 영역에 표시');
     assert.equal(await row.locator('.rating').getAttribute('aria-label'), '평점 5점 중 4점');
+    await row.evaluate(el => el.click());
+    await page.locator('a.back[href="#log"]').waitFor();
     await page.goto(base + '#activity');
     const heat = await page.locator('.heat').boundingBox();
     assert.ok(heat.width <= 390 && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '히트맵이 화면을 넘지 않음');
