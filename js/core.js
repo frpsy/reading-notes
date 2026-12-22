@@ -402,15 +402,6 @@ export function recentDays(map, today = todayStr(), n = 7) {
   return out;
 }
 
-// 책 상세의 진도 칸: 읽을 단위(챕터)마다 한 칸. 많으면 칸 대신 기존 막대를 씁니다.
-export function progressSegments(book, max = 60) {
-  const ch = book.chapters || [];
-  const leaves = leavesOf(ch);
-  if (!leaves.length || leaves.length > max) return null;
-  const next = nextLeafIndex(book);
-  return leaves.map((i) => ({ i: i, done: !!ch[i].done, next: i === next }));
-}
-
 export function activityByDate(books) {
   const map = {};
   books.forEach((b) => {

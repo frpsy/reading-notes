@@ -424,14 +424,6 @@ test("recentDays: 오늘까지 최근 n일을 오래된 날부터 돌려줌", ()
   assert.deepEqual(C.recentDays({}, "잘못된 날짜", 7), []);
 });
 
-test("progressSegments: 읽을 단위마다 한 칸, 다음 챕터 표시, 너무 많으면 null", () => {
-  const segs = C.progressSegments(book({ chapters: [{ t: "1부", lv: 0 }, { t: "1장", lv: 1, done: "2026-11-01" }, { t: "2장", lv: 1 }, { t: "3장", lv: 0 }] }));
-  assert.deepEqual(segs.map((s) => [s.i, s.done, s.next]), [[1, true, false], [2, false, true], [3, false, false]]);
-  const many = Array.from({ length: 61 }, (_, i) => ({ t: "c" + i, lv: 0 }));
-  assert.equal(C.progressSegments(book({ chapters: many })), null);
-  assert.equal(C.progressSegments(book({ chapters: [] })), null);
-});
-
 test("heatmapMonths: 새 달이 시작되는 주에 'N월', 붙은 표시는 앞의 것을 뺌", () => {
   const cols = C.heatmapWeeks({}, "2026-11-18", 12);
   const labels = C.heatmapMonths(cols);

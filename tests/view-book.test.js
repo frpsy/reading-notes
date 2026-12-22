@@ -25,7 +25,7 @@ function reset(b) {
 test('책 상세: 화면 조각이 순서대로 이어지고 사용자 입력은 이스케이프됨', () => {
   reset(book());
   const html = bookView('b1');
-  const order = ['class="back"', 'class="head"', 'aria-label="진척 현황"', 'book-insights', 'chapter-heading', 'id="chapters-list"', 'id="memos-box"', 'note-panel'];
+  const order = ['class="back"', 'class="head"', 'aria-label="진척 현황"', 'data-act="nextdone"', 'chapter-heading', 'id="chapters-list"', 'book-insights', 'id="memos-box"', 'note-panel'];
   let at = -1;
   for (const marker of order) { const i = html.indexOf(marker); assert.ok(i > at, marker + ' 위치'); at = i; }
   assert.ok(!html.includes('<b>제목</b>'));
@@ -62,24 +62,14 @@ test('책 상세: 완독한 책은 완독 배너와 종료일, 없는 책은 안
   assert.ok(bookView('없는-책').length > 0);
 });
 
-test('책 상세 머리말: 저자·상태·쪽수는 점 없이 칸으로 나뉘어 줄바꿈 때 점이 남지 않음', () => {
+test('책 상세: 저자와 진도, 큰 단추 하나만 머리에 두고 접근성 값을 유지', () => {
   reset(book());
-  const by = /<div class="by">(.*?)<\/div>/.exec(bookView('b1'))[1];
-  assert.ok(by.includes('<span class="by-author">저자</span>'));
-  assert.ok(by.includes('<span class="by-pages">300쪽</span>'));
-  assert.ok(!by.includes('·'));
-});
-
-test('책 상세: 진도는 챕터마다 한 칸이고 접근성 값은 그대로 유지', () => {
-  reset(book());
-  const html = bookView('b1');
-  const bar = /<div role="progressbar"[\s\S]*?<\/div>/.exec(html)[0];
-  assert.match(bar, /class="bar seg"/);
+  const html = bookView('b1'), bar = /<div role="progressbar"[\s\S]*?<\/div>/.exec(html)[0];
+  assert.match(html, /<p class="by">저자<\/p>/);
   assert.match(bar, /aria-valuenow="1"/);
-  assert.equal((bar.match(/<i class="on">/g) || []).length, 1);
-  assert.equal((bar.match(/<i class="next">/g) || []).length, 1);
-  assert.equal((bar.match(/<i /g) || []).length, 3);
-  assert.match(html, /<span class="cover lg marked"/);
+  assert.match(bar, /width:33%/);
+  assert.equal((html.match(/data-act="nextdone"/g) || []).length, 1);
+  assert.match(html, /<span class="cover c\d lg"/);
 });
 
 test('독서 메모가 비어 있으면 열린 편집기의 버튼은 "접기"로 읽힘(메모 쓰기는 닫혔을 때만)', () => {

@@ -52,6 +52,22 @@ try {
     }
     await page.fill('#d-note',text);
   }
+  // 서재는 상태별로 나눠 보여 주므로, 찾는 책이 있는 묶음을 골라 줍니다.
+  const TABS = ['reading', 'todo', 'done'];
+  async function inShelf(text, from = view) {
+    await from.locator('.tabs, .empty').first().waitFor();
+    const tile = from.locator('a.tile', { hasText: text });
+    for (const v of TABS) { await from.locator(`[data-act="filter"][data-v="${v}"]`).click(); if (await tile.count()) break; }
+    return tile;
+  }
+  async function firstShelf() { await view.locator('.tabs').waitFor(); for (const v of TABS) { await view.locator(`[data-act="filter"][data-v="${v}"]`).click(); if (await view.locator('a.tile').count()) return; } }
+  async function shelfCount(text) {
+    let n = 0;
+    for (const v of TABS) { await view.locator(`[data-act="filter"][data-v="${v}"]`).click(); n += await view.locator('a.tile', text ? { hasText: text } : {}).count(); }
+    await firstShelf();
+    return n;
+  }
+  async function openSearch() { if (!(await page.locator('input[data-act="search"]').count())) await page.click('[data-act="search-toggle"]'); return page.locator('input[data-act="search"]'); }
   async function editChapterMemo(index=0, context=page) {
     const row=context.locator('.chapters > li.ch.leaf').nth(index);
     await row.waitFor();
@@ -92,7 +108,7 @@ try {
     await page.evaluate(() => localStorage.setItem('e2e-email', 'stranger@example.com'));
     await page.click('[data-act="login"]');
     await view.getByText('stranger@example.com 계정은 이 앱을 쓸 수 없습니다.').waitFor();
-    assert.equal(await view.locator('a.spine, a.book').count(), 0);
+    assert.equal(await view.locator('a.tile, a.book').count(), 0);
     assert.equal(await page.evaluate(() => localStorage.getItem('e2e-signed-in')), null, '즉시 로그아웃');
     await page.evaluate(() => localStorage.removeItem('e2e-email'));
   });
@@ -106,17 +122,12 @@ try {
     assert.equal(await page.locator('#sync-copy').isVisible(), false);
   });
 
-  await step("설정 화면: 테마·계정·기록 관리 분리", async () => {
+  await step("설정 화면: 글자 크기·계정·기록 관리 분리", async () => {
     await page.goto(base + '#settings');
     await view.getByRole('heading', {name:'설정'}).waitFor();
-    assert.equal(await page.locator('#theme').isVisible(), true);
+    assert.equal(await page.locator('#theme').count(), 0, '밝은 화면 하나만 씀');
     assert.equal(await view.locator('[data-act="logout"]').count(), 1);
     assert.equal(await view.locator('a[href="#records"]').count(), 1);
-    const before = await page.locator('#theme').innerText();
-    await page.locator('#theme').click();
-    assert.notEqual(await page.locator('#theme').innerText(), before);
-    await page.reload();
-    assert.notEqual(await page.locator('#theme').innerText(), before, '테마 설정 유지');
     await page.goto(base + '#settings');
     await page.locator('#fs-up').click();
     await page.locator('#fs-up').click();
@@ -131,7 +142,6 @@ try {
     assert.equal(await page.locator('#fs-reset').isDisabled(), true);
     await page.goto(base + '#library');
     assert.equal(await view.locator('[data-act="logout"]').count(), 0);
-    assert.equal(await view.locator('#theme').count(), 0);
     assert.equal(await view.locator('a[href="#records"]').count(), 0);
     assert.equal(await view.locator('[data-act="catadd"]').count(), 0);
   });
@@ -151,7 +161,7 @@ try {
     await page.goto(base + '#catalog');
     await page.locator('[data-act="catadd"]').first().click();
     await page.waitForURL(/#library$/);
-    const added = view.locator('a.spine, a.book').first();
+    const added = view.locator('a.tile, a.book').first();
     await added.waitFor();
     assert.equal(await page.locator('[data-act="filter"][data-v="todo"]').getAttribute('aria-pressed'), 'true', '독서 예정 목록이 바로 보임');
     // 상태는 필터·묶음 제목이 알려 주므로 카드에는 칩 대신 '아직 시작 전'만 표시합니다(디자인 v7).
@@ -168,13 +178,13 @@ try {
   });
 
   await step("챕터 체크 → 알림창 없이 반영, 다시 누르면 취소", async () => {
-    await view.locator("a.spine, a.book").first().click();
+    await firstShelf(); await view.locator("a.tile, a.book").first().click();
     await page.waitForURL(/#book-/);
-    assert.equal(await page.locator('.head .chip.todo').innerText(), '독서 예정', '책을 열기만 하면 독서 시작하지 않음');
+    assert.match(await page.locator('.prog .of').innerText(), /중 0챕터/, '책을 열기만 하면 독서 시작하지 않음');
     const prog = view.locator(".prog .of");
     const before = await prog.textContent();
     await page.click('[data-act="nextdone"]');
-    assert.equal(await page.locator('.head .chip.reading').innerText(), '읽는 중', '첫 챕터 완료 시에만 읽는 중');
+    assert.match(await prog.innerText(), /중 1챕터/, '첫 챕터를 완료해야 읽기 시작');
     assert.notEqual(await prog.textContent(), before);
     assert.equal(await page.locator('#toast').isVisible(), false, '체크할 때 알림창이 뜨지 않음');
     await page.locator('.ch.leaf .chk[aria-checked="true"]').last().click(); // 다시 누르면 취소
@@ -220,9 +230,10 @@ try {
       await page.screenshot({path:join(process.env.DESIGN_SCREENSHOT_DIR,'detail-mobile.png')});
     }
     await page.goto(base + '#library');
-    await view.locator('a.spine, a.book').first().waitFor();
+    await view.locator('a.tile, a.book').first().waitFor();
     assert.equal(await page.locator('.library-insights').count(), 0);
-    assert.equal(await page.locator('.spine.on').count(), 1, '책장에서 한 권이 뽑혀 있음');
+    assert.equal(await page.locator('.tabs .tab').count(), 3, '상태는 셋으로만 나눔');
+    assert.equal(await page.locator('input[data-act="search"]').count(), 0, '검색칸은 돋보기를 눌러야 보임');
     assert.equal(await page.locator('.heat').isVisible(), false);
     // 오늘 화면(첫 화면): 책을 열지 않고 챕터를 체크하고, 다시 눌러 취소합니다.
     {
@@ -232,28 +243,25 @@ try {
       await todayRow.waitFor();
       assert.ok((await todayRow.boundingBox()).height >= 44);
       const i = await todayRow.getAttribute('data-i'), same = page.locator('.t-row[data-i="' + i + '"]');
-      const count = await page.locator('.t-row').count(), rib = () => page.locator('.t-ribbon i').evaluate(el => el.style.height);
-      const before = await rib();
+      const count = await page.locator('.t-row').count();
       await todayRow.click();
       await page.waitForFunction((k) => document.querySelector('.t-row[data-i="' + k + '"]')?.getAttribute('aria-checked') === 'true', i);
       assert.equal(await page.locator('.t-row').count(), count, '체크해도 목록이 줄지 않음');
-      assert.notEqual(await rib(), before, '끈이 읽은 곳까지 내려옴');
       assert.equal(await page.locator('#toast').isVisible(), false);
       // 방금 읽은 챕터에 바로 메모를 남길 수 있습니다.
       await page.locator('.t-memo').click();
       await page.locator('textarea[data-act="memotext"][data-i="' + i + '"]').waitFor();
       await page.click('button.memo-done');
-      await page.click('.brand');
+      await page.click('a.back');
       await same.click();
       await page.waitForFunction((k) => document.querySelector('.t-row[data-i="' + k + '"]')?.getAttribute('aria-checked') === 'false', i);
-      assert.equal(await rib(), before);
       // 뒤쪽 챕터를 먼저 체크하면 앞의 빈 챕터를 한 번에 채우고 되돌릴 수 있습니다.
       if (await page.locator('.t-row[aria-checked="false"]').count() > 1) {
         const open = await page.locator('.t-row[aria-checked="false"]').count();
-        await page.evaluate(() => { document.querySelector('.t-ribbon i').__keep = true; });
+        await page.evaluate(() => { document.querySelector('.t-list').__keep = true; });
         await page.locator('.t-row[aria-checked="false"]').last().click();
-        assert.equal(await page.evaluate(() => document.querySelector('.t-ribbon i').__keep), true, '체크해도 끈을 새로 그리지 않음');
-        await page.locator('.t-fill').click();
+        assert.equal(await page.evaluate(() => document.querySelector('.t-list').__keep), true, '체크해도 목록을 새로 그리지 않음');
+        await page.locator('[data-act="today-fill"]').click();
         assert.equal(await page.locator('.t-row[aria-checked="false"]').count(), 0);
         await page.locator('#toast [data-undo]').click();
         await page.waitForFunction((n) => document.querySelectorAll('.t-row[aria-checked="false"]').length === n, open - 1);
@@ -261,11 +269,11 @@ try {
         await page.waitForFunction((n) => document.querySelectorAll('.t-row[aria-checked="false"]').length === n, open);
       } else assert.fail('시험 자료에 남은 챕터가 두 개 이상 필요합니다');
       // 오늘에서 연 책의 뒤로 가기는 오늘로 돌아옵니다.
-      await page.click('.t-head h1 a');
+      await page.click('.t-hero a');
       await page.locator('a.back[href="#today"]').click();
       await page.locator('.t-row').first().waitFor();
       // 홈 화면 바로가기 주소 #resume은 이어 읽는 책을 엽니다.
-      const href = await page.locator('.t-head h1 a').getAttribute('href');
+      const href = await page.locator('.t-hero a').getAttribute('href');
       await page.goto(base + '#resume');
       await page.waitForFunction((h) => location.hash === h, href);
       assert.equal(await page.locator('#tabbar').isVisible(), false, '책 상세에서는 탭을 숨김');
@@ -278,13 +286,15 @@ try {
       assert.equal(await page.evaluate(() => document.activeElement?.dataset?.act), 'chdate');
       await row.locator('details.chapter-options > summary').click();
       await page.goto(base + '#library');
-      await view.locator('a.spine').first().waitFor();
+      await view.locator('a.tile').first().waitFor();
     }
     if (process.env.DESIGN_SCREENSHOT_DIR) await page.screenshot({path:join(process.env.DESIGN_SCREENSHOT_DIR,'library-mobile.png')});
     await page.setViewportSize({width:320,height:844});
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     if (process.env.DESIGN_SCREENSHOT_DIR) await page.screenshot({path:join(process.env.DESIGN_SCREENSHOT_DIR,'library-320.png')});
     await page.setViewportSize({width:390,height:844});
+    assert.equal(await page.locator('#settings-link').isVisible(), false, '휴대폰 서재에는 검색과 책 추가만');
+    await page.click('#tabbar a[data-tab="log"]');
     await page.click('#settings-link');
     await view.getByText('설정', {exact:true}).first().waitFor();
     await page.click('#tabbar a[data-tab="log"]');
@@ -307,10 +317,6 @@ try {
     await page.goto(base + '#library');
     await page.setViewportSize({width:1280,height:900});
     if (process.env.DESIGN_SCREENSHOT_DIR) await page.screenshot({path:join(process.env.DESIGN_SCREENSHOT_DIR,'library-desktop.png')});
-    await page.emulateMedia({colorScheme:'dark'});
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-    if (process.env.DESIGN_SCREENSHOT_DIR) await page.screenshot({path:join(process.env.DESIGN_SCREENSHOT_DIR,'library-dark.png')});
-    await page.emulateMedia({colorScheme:'light'});
   });
 
   await step("제목·목차·메모의 HTML 은 글자로만 표시", async () => {
@@ -326,14 +332,15 @@ try {
     await page.fill('textarea[data-act="memotext"]', XSS);
     await page.locator("h1").click();
     await page.goto(base + "#library");
-    await view.locator("a.spine, a.book").first().waitFor();
+    await view.locator("a.tile, a.book").first().waitFor();
     assert.equal(await page.evaluate(() => window.__xss), undefined);
     assert.equal(await view.locator("img").count(), 0);
   });
 
   await step("서재 검색(입력 중 커서 유지)", async () => {
     await page.goto(base + "#library");
-    const q = page.locator('input[data-act="search"]');
+    const q = await openSearch();
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.act), 'search', '돋보기를 누르면 바로 입력');
     // 첫 글자를 칠 때 입력칸을 새로 만들면 한글 조합이 끊깁니다.
     await q.evaluate(el => { window.__q = el; });
     await q.fill("인생");
@@ -341,14 +348,14 @@ try {
     await page.keyboard.type("의");
     assert.equal(await q.inputValue(), "인생의");
     assert.equal(await page.evaluate(() => document.activeElement.dataset.act), "search");
-    assert.equal(await view.locator("a.spine, a.book").count(), 1);
+    assert.equal(await view.locator("a.tile, a.book").count(), 1);
     await q.fill("없는책제목");
     await view.getByText("검색 결과가 없습니다").waitFor();
     await q.fill("");
   });
 
   await step("메모 모아보기", async () => {
-    await view.locator("a.spine, a.book", { hasText: "제목 <img" }).evaluate(el => el.click());
+    await (await inShelf("제목 <img")).evaluate(el => el.click());
     await page.locator("details.memos > summary").click();
     await page.locator("details.memos li", { hasText: "<img src=x" }).waitFor();
     await page.locator('textarea[data-act="memotext"]').fill("다시 쓴 메모");
@@ -369,7 +376,7 @@ try {
 
   await step('메모 입력 직후 포커스 이동 없이 새로고침해도 복구', async () => {
     await page.goto(base + '#library');
-    await view.locator('a.spine, a.book', {hasText:'제목 <img'}).evaluate(el => el.click());
+    await (await inShelf('제목 <img')).evaluate(el => el.click());
     await editNote( '입력 직후에도 남는 메모');
     const pending = await page.evaluate(() => Object.keys(localStorage).filter(k=>k.startsWith('chaekgalpi-pending-v1:')).length);
     assert.ok(pending > 0);
@@ -430,12 +437,12 @@ try {
     await page.evaluate(() => { window.__failWrites = false; });
     await page.click('#sync');
     await page.locator('#sync[data-state="saved"]').waitFor({state:'attached'});
-    assert.equal(await view.locator('a.spine, a.book', {hasText:'제목 <img'}).count(), 0);
+    assert.equal(await shelfCount('제목 <img'), 0);
     assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(k=>k.startsWith('chaekgalpi-pending-v1:')).length), 0);
   });
 
   await step('저장 공간 부족을 표시하고 공간 확보 후 재시도', async () => {
-    await view.locator('a.spine, a.book').first().click();
+    await firstShelf(); await view.locator('a.tile, a.book').first().click();
     await page.evaluate(() => {
       window.__originalSetItem = Storage.prototype.setItem;
       Storage.prototype.setItem = function(k,v) {
@@ -584,6 +591,7 @@ try {
   await step('서재 메모 검색 → 해당 챕터로 이동, 뒤로 가면 서재 스크롤 복원', async () => {
     const id = page.url().split('#book-')[1];
     await page.goto(page.url().replace(/#.*/, '#library'));
+    await openSearch();
     await page.locator('input[data-act="search"]').fill('지울');
     await page.locator('.memo-hits a', { hasText: '지울 메모' }).click();
     await page.waitForURL(new RegExp('#book-' + id));
@@ -592,7 +600,7 @@ try {
     await page.locator('input[data-act="search"]').fill('');
     await page.evaluate(() => { document.body.style.minHeight = '3000px'; window.scrollTo(0, 400); });
     await page.waitForTimeout(100);
-    await page.evaluate(() => document.querySelector('a.spine, a.book').click()); // 스크롤을 건드리지 않고 누름(사용자가 보던 자리 그대로)
+    await page.evaluate(() => document.querySelector('a.tile, a.book').click()); // 스크롤을 건드리지 않고 누름(사용자가 보던 자리 그대로)
     await page.waitForURL(/#book-/);
     await page.goBack();
     await page.waitForURL(/#library/);
@@ -600,11 +608,11 @@ try {
     await page.evaluate(() => { document.body.style.minHeight = ''; });
   });
 
-  await step('이어 읽기의 위치 버튼은 다음 챕터로 스크롤', async () => {
-    await page.locator('a.spine, a.book').first().click();
+  await step('다음 챕터가 바로 보이면 「읽던 곳으로」를 두지 않음', async () => {
+    await page.locator('a.tile, a.book').first().click();
     await page.waitForURL(/#book-/);
-    await page.click('.next-act a[data-act="jump"]');
-    await page.locator('.ch.flash .chip.reading').waitFor();
+    await page.locator('.ch.next').waitFor();
+    assert.equal(await page.locator('.chapter-heading [data-act="jump"]').count(), 0);
   });
 
   await step('긴 메모 미리보기·펼치기·접기와 원문 보존', async () => {
@@ -644,9 +652,6 @@ try {
     if (process.env.DESIGN_SCREENSHOT_DIR) {
       await page.locator('.ch-memo').first().scrollIntoViewIfNeeded();
       await page.screenshot({path:join(process.env.DESIGN_SCREENSHOT_DIR,'memo-compact-mobile.png'),fullPage:false});
-      await page.emulateMedia({colorScheme:'dark'});
-      await page.screenshot({path:join(process.env.DESIGN_SCREENSHOT_DIR,'memo-compact-dark.png'),fullPage:false});
-      await page.emulateMedia({colorScheme:'light'});
     }
     assert.equal(await page.evaluate(() => window.__xss), undefined);
     assert.equal(await view.locator('img').count(), 0);
@@ -670,8 +675,8 @@ try {
 
   await step('같은 책은 서재에 한 권만: 추가하려 하면 기존 책을 알려 주고 막음', async () => {
     await page.goto(page.url().replace(/#.*/, '#library'));
-    const title = (await view.locator(':is(a.spine .spine-title, a.book .book-title)').first().innerText()).replace(/\s*예시$/, '').trim();
-    const before = await view.locator('a.spine, a.book').count();
+    const title = (await view.locator('a.tile .cover b').first().innerText()).replace(/\s*예시$/, '').trim();
+    const before = await shelfCount();
     await page.goto(page.url().replace(/#.*/, '#add'));
     await page.fill('#f-title', ' ' + title + ' ');
     await page.fill('#f-toc', '1장');
@@ -684,13 +689,13 @@ try {
     await page.fill('#f-title', title + ' 2');
     assert.equal(await page.locator('#f-lost').isVisible(), false, '제목을 고치면 경고 초기화');
     await page.goto(page.url().replace(/#.*/, '#library'));
-    assert.equal(await view.locator('a.spine, a.book').count(), before);
+    assert.equal(await shelfCount(), before);
   });
 
-  await step('다크 모드: 본문·보조 글자·입력란 대비', async () => {
+  await step('기기가 다크 모드여도 밝은 화면 유지, 본문·보조 글자·입력란 대비', async () => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto(page.url().replace(/#.*/, '#library'));
-    await view.locator('a.spine, a.book').first().click();
+    await firstShelf(); await view.locator('a.tile, a.book').first().click();
     await page.waitForURL(/#book-/);
     await page.locator('.chapters .ch-title').first().waitFor();
     await page.locator('#d-rating').waitFor({ state: 'attached' });
@@ -700,10 +705,11 @@ try {
       const ratio = (a, b) => { const x = lum(rgb(a)), y = lum(rgb(b)); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
       const bg = getComputedStyle(document.body).backgroundColor;
       const pick = (sel, prop = 'color') => { const el = document.querySelector(sel); return el ? getComputedStyle(el)[prop] : null; };
-      return { scheme: matchMedia('(prefers-color-scheme: dark)').matches, body: ratio(getComputedStyle(document.body).color, bg), muted: ratio(pick('.count') || pick('.pg') || pick('.by'), bg),
+      return { bg, scheme: matchMedia('(prefers-color-scheme: dark)').matches, body: ratio(getComputedStyle(document.body).color, bg), muted: ratio(pick('.count') || pick('.pg') || pick('.by'), bg),
         title: ratio(pick('.ch-title'), bg), field: ratio(pick('#d-note', 'borderTopColor'), pick('.note-panel', 'backgroundColor')) };
     });
     assert.ok(r.scheme);
+    assert.equal(r.bg, 'rgb(242, 242, 247)');
     assert.ok(r.body >= 4.5 && r.title >= 4.5 && r.muted >= 4.5, JSON.stringify(r));
     assert.ok(r.field >= 3, '입력란 테두리 ' + r.field);
     await page.emulateMedia({ colorScheme: 'light' });
@@ -712,8 +718,8 @@ try {
   await step('배포 하위 경로(/reading-notes/)에서도 같은 기록으로 동작', async () => {
     const sub = await ctx.newPage();
     await sub.goto(base + 'reading-notes/#library');
-    await sub.locator('#view :is(a.spine, a.book)').first().waitFor();
-    await sub.locator('#view :is(a.spine, a.book)').first().click();
+    await sub.locator('#view :is(a.tile, a.book)').first().waitFor();
+    await sub.locator('#view :is(a.tile, a.book)').first().click();
     await sub.waitForURL(/\/reading-notes\/#book-/);
     await sub.locator('.chapters .ch').first().waitFor();
     assert.equal(new URL(sub.url()).pathname, '/reading-notes/');
@@ -722,7 +728,7 @@ try {
 
   await step('챕터 제목을 눌러도 체크·해제(누르는 영역 확대)', async () => {
     await page.goto(page.url().replace(/#.*/, '#library'));
-    await view.locator('a.spine, a.book').first().click();
+    await firstShelf(); await view.locator('a.tile, a.book').first().click();
     await page.waitForURL(/#book-/);
     const row = page.locator('.ch.next');
     const title = await row.locator('.ch-hit').innerText();
@@ -752,7 +758,7 @@ try {
 
   await step('메모 삭제 버튼: 내용 삭제 후 닫힘, 되돌리기로 복구', async () => {
     await page.goto(page.url().replace(/#.*/, '#library'));
-    await view.locator('a.spine, a.book').first().click();
+    await firstShelf(); await view.locator('a.tile, a.book').first().click();
     await page.waitForURL(/#book-/);
     await editChapterMemo();
     await page.locator('textarea[data-act="memotext"]').first().fill('삭제할 메모');
@@ -774,7 +780,7 @@ try {
 
   await step('체크할 때 바뀐 줄만 갱신(나머지 줄·펼침 상태는 그대로)', async () => {
     await page.goto(page.url().replace(/#.*/, '#library'));
-    await view.locator('a.spine, a.book').first().click();
+    await firstShelf(); await view.locator('a.tile, a.book').first().click();
     await page.waitForURL(/#book-/);
     await page.locator('.ch.leaf .chk').first().waitFor();
     const n = await page.locator('.ch.leaf').count();
@@ -875,7 +881,7 @@ try {
   await step('체크·읽음 표시·취소 때 알림창이 뜨지 않고, 줄의 빈 곳을 눌러도 체크됨', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(page.url().replace(/#.*/, '#library'));
-    await view.locator('a.spine, a.book', { hasText: '묶음 점검용 책' }).evaluate(el => el.click());
+    await (await inShelf('묶음 점검용 책')).evaluate(el => el.click());
     await page.waitForURL(/#book-/);
     await page.click('[data-act="nextdone"]');
     assert.equal(await page.locator('#toast').isVisible(), false);
@@ -901,7 +907,7 @@ try {
 
   await step('빠른 저장에서는 상단 저장 표시가 바뀌지 않고(깜박임 없음), 오래 걸리면 저장 중… 표시', async () => {
     await page.goto(page.url().replace(/#.*/, '#library'));
-    await view.locator('a.spine, a.book', { hasText: '묶음 점검용 책' }).evaluate(el => el.click());
+    await (await inShelf('묶음 점검용 책')).evaluate(el => el.click());
     await page.waitForURL(/#book-/);
     await page.locator('#sync[data-state="saved"]').waitFor({state:'attached'});
     await page.evaluate(() => { window.__syncTexts = []; new MutationObserver(() => window.__syncTexts.push(document.getElementById('sync').textContent)).observe(document.getElementById('sync'), { childList: true, characterData: true, subtree: true }); });
@@ -918,7 +924,7 @@ try {
 
   await step('서버 응답이 늦거나 오래된 내용이 먼저 와도 체크·해제가 한 번만 바뀜(깜박임 없음)', async () => {
     await page.goto(page.url().replace(/#.*/, '#library'));
-    await view.locator('a.spine, a.book', { hasText: '묶음 점검용 책' }).evaluate(el => el.click());
+    await (await inShelf('묶음 점검용 책')).evaluate(el => el.click());
     await page.waitForURL(/#book-/);
     await page.locator('#sync[data-state="saved"]').waitFor({state:'attached'});
     await page.locator('.chapters > li.leaf .chk').first().waitFor();
@@ -949,7 +955,7 @@ try {
     assert.equal(seq.length, 6, '5번 누르면 5번만 바뀜: ' + JSON.stringify(seq));
     assert.equal(await first.getAttribute('aria-checked'), 'true');
     await page.locator('#sync[data-state="saved"]').waitFor({state:'attached'});
-    const ui = Number(/(\d+)\s*\//.exec(await page.locator('.reading-progress .of').innerText())[1]); // 접힌 묶음과 무관한 '읽은 수 / 전체'
+    const ui = Number(/중 (\d+)챕터/.exec(await page.locator('.reading-progress .of').innerText())[1]); // 접힌 묶음과 무관한 '읽은 수'
     const server = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('e2e-books'))).find(b => b.title === '묶음 점검용 책').chapters.filter(c => c.done).length);
     assert.equal(server, ui, '화면과 서버의 체크 수가 같음(화면 ' + ui + ', 서버 ' + server + ')');
     await first.click(); // 원래대로
@@ -985,7 +991,7 @@ try {
     await page.click('[data-act="delyes"]');
     await page.waitForURL(/#library/);
     await page.waitForTimeout(1500);
-    assert.equal(await view.locator('a.spine, a.book', { hasText: '묶음 점검용 책' }).count(), 0, '삭제한 책이 되살아나지 않음');
+    assert.equal(await shelfCount('묶음 점검용 책'), 0, '삭제한 책이 되살아나지 않음');
     assert.equal(await page.evaluate(() => window.__resurrected), false, '삭제한 책이 잠깐이라도 다시 나타나지 않음');
     await page.evaluate(() => { window.__realisticSnapshots = false; });
   });
@@ -1018,6 +1024,7 @@ try {
 
   await step('검색어 공백 무시 강조·백업과 Markdown 원문 보존', async () => {
     await page.goto(base + '#library');
+    await openSearch();
     await page.locator('[data-act="search"]').fill('찾 을 메 모');
     await page.locator('.memo-hit-t mark',{hasText:'찾을 메모'}).first().waitFor();
     await page.goto(base + '#records');
@@ -1117,7 +1124,7 @@ try {
     await page.locator('#f-toc').fill('제1장 시작\n제2장 다음');
     await page.locator('#f-submit').click();
     await page.waitForURL(/#book-/);
-    assert.equal(await page.locator('.head .chip.todo').innerText(), '독서 예정');
+    assert.match(await page.locator('.prog .of').innerText(), /중 0챕터/);
     await page.locator('.quick-insights > summary').click();
     assert.equal(await page.locator('#d-start').inputValue(), '', '독서 시작일 공란 유지');
   });
@@ -1139,29 +1146,29 @@ try {
     assert.equal(await view.locator('div.book', { hasText: title }).count(), 0, '서재에 이미 있는 책은 책 찾기 목록에 나오지 않음');
     assert.equal(await view.locator('[data-act="catadd"]').count(), addable - 1);
     await page.goto(base + '#library'); await page.reload();
-    await view.locator('a.spine, a.book').first().waitFor();
-    assert.equal(await view.locator(':is(a.spine .spine-title, a.book .book-title)', { hasText: title }).count(), 1, '서재에는 한 권만');
+    await view.locator('a.tile, a.book').first().waitFor();
+    assert.equal(await shelfCount(title), 1, '서재에는 한 권만');
   });
 
   await step('책 추가 버튼을 연달아 눌러도 한 권만 추가', async () => {
     await page.goto(base + '#library'); await page.reload();
-    await view.locator('a.spine, a.book').first().waitFor();
-    const before = await view.locator('a.spine, a.book').count();
+    await view.locator('a.tile, a.book').first().waitFor();
+    const before = await shelfCount();
     await page.goto(base + '#add');
     await page.fill('#f-title', '연타 확인용 책');
     await page.fill('#f-toc', '1장');
     await page.evaluate(() => { const f = document.getElementById('bookForm'); for (let i = 0; i < 3; i++) f.requestSubmit(); });
     await page.waitForURL(/#book-/);
     await page.goto(base + '#library'); await page.reload();
-    await view.locator('a.spine, a.book').first().waitFor();
-    assert.equal(await view.locator('a.spine, a.book').count(), before + 1);
+    await view.locator('a.tile, a.book').first().waitFor();
+    assert.equal(await shelfCount(), before + 1);
   });
 
   await step('필터 탭을 누르면 누른 탭에 포커스가 남음', async () => {
     await page.goto(base + '#library');
     await page.locator('[data-act="filter"][data-v="todo"]').click();
     assert.equal(await page.evaluate(() => document.activeElement.dataset.v), 'todo');
-    await page.locator('[data-act="filter"][data-v="all"]').click();
+    await page.locator('[data-act="filter"][data-v="reading"]').click();
   });
 
   await step('읽는 중인 책과 제목·저자 표기만 다른 준비된 책은 책 찾기 목록에서 빠짐', async () => {
@@ -1176,8 +1183,8 @@ try {
     await view.locator('h1.page').waitFor();
     assert.equal(await view.locator('div.book', { hasText: '실용주의 프로그래머(20주년' }).count(), 0, '서재에 같은 책이 있으면 책 찾기에 나오지 않음');
     await page.goto(base + '#library'); await page.reload();
-    await view.locator('a.spine, a.book').first().waitFor();
-    assert.equal(await view.locator(':is(a.spine .spine-title, a.book .book-title)', { hasText: '실용주의 프로그래머' }).count() <= 1, true, '같은 책은 한 권만');
+    await view.locator('a.tile, a.book').first().waitFor();
+    assert.equal(await shelfCount('실용주의 프로그래머') <= 1, true, '같은 책은 한 권만');
   });
 
   await step('완독한 책의 다시 읽기: 확인 후 진도 초기화, 메모 유지, 휴지통 보관', async () => {
@@ -1200,18 +1207,18 @@ try {
     await page.locator('.done-banner').waitFor({ state: 'detached' });
     assert.equal(await page.locator('.chapters .chk[aria-pressed="true"], .chapters li.done').count(), 0, '챕터 완료 표시가 모두 해제됨');
     await page.goto(base + '#library'); await page.reload();
-    await view.locator('a.spine, a.book', { hasText: '다시 읽기 확인용 책' }).waitFor();
-    assert.equal(await view.locator('a.spine, a.book', { hasText: '다시 읽기 확인용 책' }).count(), 1, '책은 한 권만 유지');
+    await (await inShelf('다시 읽기 확인용 책')).waitFor();
+    assert.equal(await shelfCount('다시 읽기 확인용 책'), 1, '책은 한 권만 유지');
     await page.goto(base + '#records');
     await page.locator('text=다시 읽기 확인용 책').first().waitFor();
   });
 
   await step('책 수정 중 그 책이 목록에서 빠져도 새 책이 생기지 않음', async () => {
     await page.goto(base + '#library'); await page.reload();
-    await view.locator('a.spine, a.book').first().waitFor();
-    const href = await view.locator('a.spine, a.book').first().getAttribute('href');
+    await view.locator('a.tile, a.book').first().waitFor();
+    const href = await view.locator('a.tile, a.book').first().getAttribute('href');
     const bid = href.replace('#book-', '');
-    const before = await view.locator('a.spine, a.book').count();
+    const before = await shelfCount();
     await page.goto(base + '#edit-' + bid);
     await page.locator('#f-title').waitFor();
     await page.evaluate((i) => { const d = JSON.parse(localStorage.getItem('e2e-books')); delete d[i]; localStorage.setItem('e2e-books', JSON.stringify(d)); window.dispatchEvent(new StorageEvent('storage', { key: 'e2e-books' })); }, bid);
@@ -1220,8 +1227,8 @@ try {
     await page.waitForTimeout(400);
     assert.ok(page.url().includes('#edit-'), '새 책 화면으로 넘어가지 않음');
     await page.goto(base + '#library'); await page.reload();
-    await view.locator('a.spine, a.book').first().waitFor();
-    assert.equal(await view.locator('a.spine, a.book').count(), before - 1, '삭제된 책이 새 책으로 되살아나지 않음');
+    await view.locator('a.tile, a.book').first().waitFor();
+    assert.equal(await shelfCount(), before - 1, '삭제된 책이 새 책으로 되살아나지 않음');
     await page.evaluate(() => localStorage.removeItem('e2e-books')); // 이후 단계에 영향이 없게 원상 복구는 다음 단계의 새로고침에 맡기지 않음
   });
 
@@ -1281,7 +1288,7 @@ try {
     // 연간 기록: 평점이 책 정보 안에 있어 좁은 화면에서도 표지 아래로 떨어지지 않습니다.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(base + '#year-' + day(20).slice(0, 4));
-    const row = view.locator('a.spine, a.book', { hasText: '검수 둘째 책' });
+    const row = view.locator('a.tile, a.book', { hasText: '검수 둘째 책' });
     await row.waitFor();
     const rating = await row.locator('.rating').boundingBox(), cover = await row.locator('.cover').boundingBox();
     assert.ok(rating.x >= cover.x + cover.width, '평점은 표지 오른쪽 정보 영역에 표시');

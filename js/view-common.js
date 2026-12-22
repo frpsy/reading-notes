@@ -1,25 +1,27 @@
 // 여러 화면이 함께 쓰는 조각(표지, 칩, 로그인 화면 등)입니다.
-import { state } from "./state.js?v=91";
-import { esc, hue } from "./util.js?v=91";
+import { state } from "./state.js?v=93";
+import { esc, tone } from "./util.js?v=93";
 
+export var SEARCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+export var PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 export var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 export var DASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>';
 export var CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 export var DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
 export var ST = { reading: '읽는 중', done: '완독', todo: '독서 예정' };
 
-// 표지는 책 모양(책등·책장 단면)이고, 읽는 중인 책에는 책갈피 리본을 꽂습니다.
-export function coverHtml(b, lg, status) {
-  var ch = (b.title || '?').trim().charAt(0) || '?';
-  return '<span class="cover' + (lg ? ' lg' : '') + (status === 'reading' ? ' marked' : '') + '" style="--h:' + hue(b.title || '') + '" aria-hidden="true">' + esc(ch) + '</span>';
+// 표지는 단색 하나로 두고 제목과 저자만 적습니다. 큰 표지(size)에만 글자를 넣고, 작은 표지는 색만 보여 줍니다.
+// named: 표지가 곧 링크 이름일 때(서재 격자, 오늘 화면)는 화면 낭독기가 제목을 읽게 합니다.
+export function coverHtml(b, size, named) {
+  return '<span class="cover c' + tone(b.title || '') + (size ? ' ' + size : '') + '"' + (named ? '' : ' aria-hidden="true"') + '>' + (size ? '<b>' + esc(b.title || '제목 없음') + '</b>' + (b.author ? '<small>' + esc(b.author) + '</small>' : '') : '') + '</span>';
 }
 export function chipHtml(m) { return '<span class="chip ' + m.status + '">' + ST[m.status] + '</span>'; }
 export function emptyHtml() { return '<div class="empty"><h2>아직 담은 책이 없습니다</h2><p>준비된 책을 담거나 목차를 붙여 넣어 책을 추가해 보세요.</p><a class="btn primary" href="#add">책 추가</a></div>'; }
 export function loadingView() { return '<p class="muted" role="status" aria-live="polite">불러오는 중…</p>'; }
 // 뒤로 가기는 책을 연 탭(오늘·서재·기록)으로 돌아갑니다. state.ui.from 은 app.js 가 탭을 그릴 때 적어 둡니다.
 export function backHtml() {
-  var names = { today: '오늘', library: '서재', log: '기록' };
-  return '<a class="back" href="#' + state.ui.from + '">← ' + names[state.ui.from] + '</a>';
+  var names = { today: '오늘', library: '서재', log: '기록', memos: '메모' };
+  return '<a class="back" href="#' + state.ui.from + '">‹ ' + names[state.ui.from] + '</a>';
 }
 export function notFound() { return '<p>이 책을 찾을 수 없습니다.</p><p><a href="#library">서재로 돌아가기</a></p>'; }
 

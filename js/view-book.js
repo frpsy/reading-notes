@@ -1,18 +1,16 @@
 // 책 상세 화면: 진척, 날짜, 그래프, 챕터 체크, 메모, 평점.
-import { state } from "./state.js?v=91";
-import { esc, fmt, ago } from "./util.js?v=91";
-import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf, progressSegments } from "./core.js?v=91";
-import { CHECK, DASH, CHEVRON, DOTS, coverHtml, chipHtml, notFound, paceText, backHtml } from "./view-common.js?v=91";
+import { state } from "./state.js?v=93";
+import { esc, fmt, ago } from "./util.js?v=93";
+import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf } from "./core.js?v=93";
+import { CHECK, DASH, CHEVRON, DOTS, coverHtml, notFound, paceText, backHtml } from "./view-common.js?v=93";
 
-// 진척과 이어 읽기를 한 판에 묶어 챕터 목록이 첫 화면에 더 일찍 보이게 합니다.
-function nextPanel(b, m) {
-  if (m.status === 'done') return '';
-  const i = nextLeafIndex(b);
+// 단추에는 챕터 번호만 짧게 적고, 번호가 없는 제목은 그대로 둡니다(길면 말줄임).
+function shortName(t) { const m = /^(?:제\s*)?\d+\s*(?:장|강|부|화|편)(?=[\s.,:·]|$)/.exec(t); return m ? m[0] : t; }
+function nextButton(b, m) {
+  const i = m.status === 'done' ? -1 : nextLeafIndex(b);
   if (i < 0) return '';
-  const c = b.chapters[i];
-  return '<section class="panel next" aria-label="진척과 이어 읽기">' + progressHtml(b, m) + '<div class="next-row"><div class="next-main"><span class="next-lbl">이어 읽기</span>' +
-    '<span class="next-title">' + esc(c.t) + '</span>' + (c.p != null ? '<span class="pg">p.' + c.p + '</span>' : '') + '</div>' +
-    '<div class="next-act"><a class="btn" href="#ch-' + i + '" data-act="jump" data-id="' + esc(b.id) + '" data-i="' + i + '" aria-label="목차에서 ' + esc(c.t) + ' 위치 보기">위치</a><button type="button" class="btn primary" data-act="nextdone">읽음 표시</button></div></div></section>';
+  const t = b.chapters[i].t;
+  return '<button type="button" class="btn primary next-btn" data-act="nextdone" aria-label="' + esc(t) + ' 읽음으로 표시"><span>' + esc(shortName(t)) + '</span> 읽음으로 표시</button>';
 }
 function doneBanner(b, m) {
   if (m.status !== 'done') return '';
@@ -102,7 +100,7 @@ function chaptersHtml(b, m) {
       // 빈 메모는 줄을 차지하지 않음: 쓰기/수정은 우측 ⋯ 메뉴, 내용이 있을 때만 미리보기 표시.
       out += '<li id="ch-' + i + '" class="ch leaf' + (c.done ? ' done' : '') + (i === nextLeaf ? ' next' : '') + '" style="--lv:' + c.lv + '"><button type="button" class="chk" role="checkbox" aria-checked="' + (c.done ? 'true' : 'false') + '" data-act="toggle" data-i="' + i + '" aria-label="' + esc(c.t) + ' 완료 표시">' + (c.done ? CHECK : '') + '</button>' +
         '<div class="ch-main"><button type="button" class="ch-title ch-hit" data-act="toggle" data-i="' + i + '" tabindex="-1" aria-hidden="true">' + esc(c.t) + '</button>' +
-        (page || c.done || i === nextLeaf ? '<span class="ch-meta">' + page + (c.done ? '<button type="button" class="ch-date" data-act="chdate-open" data-i="' + i + '" aria-label="' + esc(c.t) + ' 읽은 날 바꾸기, 지금 ' + esc(c.done) + '">' + esc(c.done.slice(5).replace('-', '.')) + ' 읽음</button>' : '') + (i === nextLeaf ? '<span class="chip reading next-pill">다음</span>' : '') + '</span>' : '') +
+        (page || c.done ? '<span class="ch-meta">' + page + (c.done ? '<button type="button" class="ch-date" data-act="chdate-open" data-i="' + i + '" aria-label="' + esc(c.t) + ' 읽은 날 바꾸기, 지금 ' + esc(c.done) + '">' + esc(c.done.slice(5).replace('-', '.')) + ' 읽음</button>' : '') + '</span>' : '') +
         (c.memo && !open ? '<div class="ch-memo">' + memoPreview(c.memo, i, 'chapter') + '</div>' : '') + '</div>' +
         '<div class="ch-opt"><details class="chapter-options" data-disclosure="chapter-' + esc(b.id) + '-' + i + '"><summary aria-label="' + esc(c.t) + ' 메모 및 추가 작업">' + DOTS + '</summary><div class="chapter-options-body">' +
           '<button type="button" class="opt-btn" data-act="memo" data-i="' + i + '">' + (open ? '메모 저장' : c.memo ? '메모 수정' : '메모 쓰기') + '</button>' +
@@ -164,6 +162,7 @@ function statsHtml(m) {
     paceSub = m.status === 'done' ? '시작일부터 종료일까지 평균' : '시작일부터 오늘까지 평균';
   }
   stats.push(['읽는 속도', pace, paceSub]);
+  if (m.pagePct != null) stats.push(['분량 기준', Math.round(m.pagePct * 100) + '%', m.pagesRead + '/' + m.pagesTotal + '쪽']);
   if (m.status === 'done') stats.push(['종료일', fmt(m.endStr), '완독']);
   else stats.push(['예상 완독일', m.etaStr ? fmt(m.etaStr) : '—', m.etaIn != null ? '약 ' + m.etaIn + '일 후 · ' + paceText(m.rate) + ' 속도 기준' : '3챕터·3일 이상 기록하면 계산돼요']);
   stats.push(['마지막 기록', m.last ? ago(m.last) : '—', m.last ? fmt(m.last) : '아직 없음']);
@@ -194,10 +193,7 @@ function foldAllButton(b) {
 
 function progressHtml(b, m) {
   const pct = Math.round(m.pct * 100);
-  // 챕터가 60개 이하이면 챕터마다 한 칸씩 보여 줍니다(다음 챕터는 테두리). 접근성 값은 그대로입니다.
-  const segs = progressSegments(b);
-  const alt = m.pagePct != null ? '<span class="alt">분량 기준 ' + Math.round(m.pagePct * 100) + '% (' + m.pagesRead + '/' + m.pagesTotal + '쪽)</span>' : '';
-  return '<section class="reading-progress" aria-label="진척 현황"><div class="prog"><span class="big">' + pct + '%</span><span class="of">' + m.D + ' / ' + m.L + ' 챕터</span>' + alt + '</div><div role="progressbar" aria-label="읽은 챕터" aria-valuemin="0" aria-valuemax="' + m.L + '" aria-valuenow="' + m.D + '" aria-valuetext="' + m.L + '개 중 ' + m.D + '개 완료, ' + pct + '%" class="bar' + (m.status === 'done' ? ' ok' : '') + (segs ? ' seg' : '') + '">' + (segs ? segs.map(function (s) { return '<i class="' + (s.done ? 'on' : s.next ? 'next' : '') + '"></i>'; }).join('') : '<i style="width:' + pct + '%"></i>') + '</div></section>';
+  return '<section class="reading-progress" aria-label="진척 현황"><div class="prog"><span class="of">' + m.L + '챕터 중 ' + m.D + '챕터 읽음</span><b>' + pct + '%</b></div><div role="progressbar" aria-label="읽은 챕터" aria-valuemin="0" aria-valuemax="' + m.L + '" aria-valuenow="' + m.D + '" aria-valuetext="' + m.L + '개 중 ' + m.D + '개 완료, ' + pct + '%" class="bar"><i style="width:' + pct + '%"></i></div></section>';
 }
 
 function insightsHtml(b, m) {
@@ -217,13 +213,14 @@ function insightsHtml(b, m) {
 }
 
 function headHtml(b, m) {
-  const stale = m.status === 'reading' && m.last && (dnum(todayStr()) - dnum(m.last)) >= 7;
-  return '<div class="head">' + coverHtml(b, true, m.status) + '<div><h1>' + esc(b.title) + (b.example ? ' <span class="chip">예시</span>' : '') + '</h1><div class="by">' + (b.author ? '<span class="by-author">' + esc(b.author) + '</span>' : '') + (stale ? '<span class="chip rest">잠시 쉬는 중</span>' : chipHtml(m)) + (b.totalPages ? '<span class="by-pages">' + b.totalPages + '쪽</span>' : '') + '</div></div>' +
-    '<details class="book-menu" data-disclosure="menu-' + esc(b.id) + '"><summary aria-label="책 설정">⋯</summary><div class="book-menu-items"><a href="#edit-' + esc(b.id) + '">정보·목차 수정</a>' + deleteControl(b) + '</div></details></div>';
+  return '<div class="head"><details class="book-menu" data-disclosure="menu-' + esc(b.id) + '"><summary aria-label="책 설정">' + DOTS + '</summary><div class="book-menu-items"><a href="#edit-' + esc(b.id) + '">정보·목차 수정</a>' + deleteControl(b) + '</div></details>' +
+    coverHtml(b, 'lg') + '<h1>' + esc(b.title) + (b.example ? ' <span class="chip">예시</span>' : '') + '</h1>' + (b.author ? '<p class="by">' + esc(b.author) + '</p>' : '') + progressHtml(b, m) + nextButton(b, m) + '</div>';
 }
 
 function chapterHeading(b) {
-  return '<div class="sec-h chapter-heading"><h2 class="sec">챕터</h2><div class="chapter-actions"><button type="button" class="tgl" data-act="remaining" aria-pressed="' + state.ui.onlyRemaining + '">남은 챕터만 보기</button>' + foldAllButton(b) + '</div></div>';
+  // 다음 챕터가 목록 아래쪽에 있으면 그 자리로 바로 가는 단추를 둡니다.
+  const i = nextLeafIndex(b), far = i > 5 && !state.ui.onlyRemaining;
+  return '<div class="sec-h chapter-heading"><h2 class="sec">챕터</h2><div class="chapter-actions">' + (far ? '<button type="button" class="tgl" data-act="jump" data-id="' + esc(b.id) + '" data-i="' + i + '">읽던 곳으로</button>' : '') + '<button type="button" class="tgl" data-act="remaining" aria-pressed="' + state.ui.onlyRemaining + '">' + (state.ui.onlyRemaining ? '모두 보기' : '남은 것만') + '</button>' + foldAllButton(b) + '</div></div>';
 }
 
 function noteSection(b) {
@@ -234,7 +231,6 @@ export function bookView(id) {
   const b = state.books.get(id);
   if (!b) return notFound();
   const m = calcMetrics(b);
-  return backHtml() + headHtml(b, m) +
-    (nextPanel(b, m) || doneBanner(b, m) + progressHtml(b, m)) + insightsHtml(b, m) +
-    chapterHeading(b) + chaptersHtml(b, m) + '<div id="memos-box">' + memosHtml(b, false) + '</div>' + noteSection(b);
+  return backHtml() + headHtml(b, m) + doneBanner(b, m) +
+    chapterHeading(b) + chaptersHtml(b, m) + insightsHtml(b, m) + '<div id="memos-box">' + memosHtml(b, false) + '</div>' + noteSection(b);
 }

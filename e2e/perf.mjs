@@ -61,10 +61,11 @@ await page.locator(".t-row").first().waitFor({ timeout: 60000 });
 rows.push(["오늘 첫 표시(100권, 로그인 상태)", Date.now() - t0, "ms"]);
 t0 = Date.now();
 await page.goto(base + "#library");
-await page.locator("a.spine").first().waitFor();
+await page.locator("a.tile").first().waitFor();
 rows.push(["서재 책장 표시(100권)", Date.now() - t0, "ms"]);
 
 // 서재 검색 입력 1회당 처리 시간
+await page.click('[data-act="search-toggle"]');
 const search = [];
 for (const ch of "성능측정") {
   const s = Date.now(); await page.locator('input[data-act="search"]').type(ch); search.push(Date.now() - s);
