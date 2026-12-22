@@ -1,8 +1,8 @@
 // 서재: 핵심 독서 기능. 독서 활동 통계는 별도 화면에 표시합니다.
-import { state } from "./state.js?v=87";
-import { esc, fmt, ago, hue } from "./util.js?v=87";
-import { metrics as calcMetrics, dnum, todayStr, activityByDate, currentStreak, longestStreak, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo, goalInfo, pickResume } from "./core.js?v=87";
-import { coverHtml, chipHtml, emptyHtml } from "./view-common.js?v=87";
+import { state } from "./state.js?v=88";
+import { esc, fmt, ago, hue } from "./util.js?v=88";
+import { metrics as calcMetrics, dnum, todayStr, activityByDate, currentStreak, longestStreak, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo, goalInfo, pickResume } from "./core.js?v=88";
+import { coverHtml, chipHtml, emptyHtml } from "./view-common.js?v=88";
 
 function nextLine(b, m) {
   // 독서 예정인 책은 '다음' 안내를 표시해 시작한 것처럼 보이지 않게 합니다.
@@ -50,7 +50,7 @@ function pickHtml(b, m) {
   var line = m.status === 'reading' && i >= 0 ? '다음 챕터: ' + b.chapters[i].t : m.status === 'done' ? fmt(m.endStr) + ' 완독' : m.L + '챕터';
   return '<div class="pick"><div class="pick-main"><h3>' + esc(b.title) + '</h3><p>' + (b.author ? esc(b.author) : '') + '</p></div><strong class="pick-pct">' + pct + '%</strong>' +
     '<span class="bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span><p class="pick-line">' + esc(line) + (g ? '<span>' + esc(g.short) + '</span>' : '') + '</p>' +
-    '<a class="btn primary pick-open" href="#book-' + esc(b.id) + '">' + (m.status === 'reading' ? '이어 읽기' : m.status === 'done' ? '기록 보기' : '읽기 시작') + '</a></div>';
+    '<a class="btn primary pick-open" href="#book-' + esc(b.id) + '"' + (m.status === 'reading' && i >= 0 ? ' data-act="jump" data-id="' + esc(b.id) + '" data-i="' + i + '"' : '') + '>' + (m.status === 'reading' ? '이어 읽기' : m.status === 'done' ? '기록 보기' : '읽기 시작') + '</a></div>';
 }
 export function resumeBookId() { var x = pickResume(Array.from(state.books.values()).map(function (b) { return { b: b, m: calcMetrics(b) }; })); return x ? x.b.id : null; }
 

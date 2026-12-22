@@ -1506,3 +1506,17 @@ button.cal-d{cursor:pointer;-webkit-tap-highlight-color:transparent}
   .log-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,24rem);gap:64px;align-items:start}
   .log-grid .log-memos{margin-top:4px}
 }
+
+/* v10.2: 읽음 표시는 어느 화면에서나 책갈피 끈 색. 숫자는 고정폭 글꼴 대신 본문 글꼴의 같은 너비 숫자 */
+:root{--mono:var(--sans)}
+.pg,.count,.strip b,.tab em,.next-pct,.memo-count,.ch-date{font-variant-numeric:tabular-nums}
+.strip b{font-weight:800;letter-spacing:-.02em}
+.activity-page .strip,.year-strip{border:0;box-shadow:var(--shadow-1)}
+.bar:not(.ok) i{background:var(--ribbon)}
+.bar:not(.ok).seg i{background:var(--surface-2)}
+.bar:not(.ok).seg i.on{background:var(--ribbon)}
+.bar:not(.ok).seg i.next{background:color-mix(in srgb,var(--ribbon) 30%,var(--surface-2))}
+.chk[aria-checked="true"]{background:var(--ribbon);border-color:var(--ribbon)}
+.chk[aria-checked="mixed"]{background:color-mix(in srgb,var(--ribbon) 14%,var(--surface));border-color:var(--ribbon)}
+.chk[aria-checked="mixed"] svg{stroke:var(--ribbon)}
+.empty{padding-inline:0}

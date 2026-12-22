@@ -247,6 +247,10 @@ try {
       await same.click();
       await page.waitForFunction((k) => document.querySelector('.t-row[data-i="' + k + '"]')?.getAttribute('aria-checked') === 'false', i);
       assert.equal(await rib(), before);
+      // 오늘에서 연 책의 뒤로 가기는 오늘로 돌아옵니다.
+      await page.click('.t-head h1 a');
+      await page.locator('a.back[href="#today"]').click();
+      await page.locator('.t-row').first().waitFor();
       // 홈 화면 바로가기 주소 #resume은 이어 읽는 책을 엽니다.
       const href = await page.locator('.t-head h1 a').getAttribute('href');
       await page.goto(base + '#resume');

@@ -1,8 +1,8 @@
 // 책 상세 화면: 진척, 날짜, 그래프, 챕터 체크, 메모, 평점.
-import { state } from "./state.js?v=87";
-import { esc, fmt, ago } from "./util.js?v=87";
-import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf, progressSegments } from "./core.js?v=87";
-import { CHECK, DASH, CHEVRON, DOTS, coverHtml, chipHtml, notFound, paceText } from "./view-common.js?v=87";
+import { state } from "./state.js?v=88";
+import { esc, fmt, ago } from "./util.js?v=88";
+import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf, progressSegments } from "./core.js?v=88";
+import { CHECK, DASH, CHEVRON, DOTS, coverHtml, chipHtml, notFound, paceText, backHtml } from "./view-common.js?v=88";
 
 // 진척과 이어 읽기를 한 판에 묶어 챕터 목록이 첫 화면에 더 일찍 보이게 합니다.
 function nextPanel(b, m) {
@@ -234,7 +234,7 @@ export function bookView(id) {
   const b = state.books.get(id);
   if (!b) return notFound();
   const m = calcMetrics(b);
-  return '<a class="back" href="#library">← 서재</a>' + headHtml(b, m) +
+  return backHtml() + headHtml(b, m) +
     (nextPanel(b, m) || doneBanner(b, m) + progressHtml(b, m)) + insightsHtml(b, m) +
     chapterHeading(b) + chaptersHtml(b, m) + '<div id="memos-box">' + memosHtml(b, false) + '</div>' + noteSection(b);
 }

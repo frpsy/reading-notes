@@ -19,7 +19,7 @@ export const state = {
   unsub: null,
   authMsg: "",
   userEmail: "",
-  ui: { filter: "all", q: "", onlyRemaining: false, openMemo: new Set(), memoOrig: new Map(), confirmDel: null, confirmReread: null, folded: new Set(), jump: null, pick: null, todayId: null, todayTarget: new Map(), logMonth: null, logDay: null, logMemos: 0 },
+  ui: { filter: "all", q: "", onlyRemaining: false, openMemo: new Set(), memoOrig: new Map(), confirmDel: null, confirmReread: null, folded: new Set(), jump: null, pick: null, from: 'library', todayId: null, todayTarget: new Map(), logMonth: null, logDay: null, logMemos: 0 },
   undo: null,
   toastTimer: null,
   catalog: [],
