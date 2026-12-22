@@ -1,8 +1,8 @@
 // 서재: 핵심 독서 기능. 독서 활동 통계는 별도 화면에 표시합니다.
-import { state } from "./state.js?v=89";
-import { esc, fmt, ago, hue } from "./util.js?v=89";
-import { metrics as calcMetrics, dnum, todayStr, activityByDate, currentStreak, longestStreak, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo, goalInfo, pickResume } from "./core.js?v=89";
-import { coverHtml, chipHtml, emptyHtml } from "./view-common.js?v=89";
+import { state } from "./state.js?v=90";
+import { esc, fmt, ago, hue } from "./util.js?v=90";
+import { metrics as calcMetrics, dnum, todayStr, activityByDate, currentStreak, longestStreak, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo, goalInfo, pickResume } from "./core.js?v=90";
+import { coverHtml, chipHtml, emptyHtml } from "./view-common.js?v=90";
 
 function nextLine(b, m) {
   // 독서 예정인 책은 '다음' 안내를 표시해 시작한 것처럼 보이지 않게 합니다.
@@ -10,28 +10,27 @@ function nextLine(b, m) {
   var i = nextLeafIndex(b);
   return i < 0 ? '' : '<span class="book-next"><b>다음</b> ' + esc(b.chapters[i].t) + '</span>';
 }
+// 읽기 전과 완독한 책은 진행률이 늘 0%·100%라 막대 대신 분량, 읽은 기간, 별점을 보여 줍니다.
+function sizeText(b, m) { return m.L + '챕터' + (b.totalPages ? ' · ' + b.totalPages + '쪽' : ''); }
+function starsHtml(b) { return b.rating ? '<span class="rating" role="img" aria-label="별점 ' + b.rating + '점">' + '★'.repeat(b.rating) + '</span>' : ''; }
 function bookRow(b, m, hideChip) {
-  var sub;
-  if (m.status === 'done') sub = fmt(m.start) + ' – ' + fmt(m.endStr);
-  else if (m.status === 'reading') sub = '';
-  else sub = '아직 시작 전';
-  var by = b.author ? esc(b.author) + (sub ? ' · ' : '') : '';
-  var meta = m.D + '/' + m.L + ' 챕터';
-  if (m.last) meta += ' · 마지막 기록 ' + ago(m.last);
-  // 큰 퍼센트와 같은 값이면 반복하지 않고, 다를 때만 분량 기준을 보여 줍니다.
-  if (m.pagePct != null && Math.round(m.pagePct * 100) !== Math.round(m.pct * 100)) meta += ' · 분량 기준 ' + Math.round(m.pagePct * 100) + '%';
-  var stale = m.status === 'reading' && m.last && (dnum(todayStr()) - dnum(m.last)) >= 7;
-  // 상태 칩은 서재 묶음 제목이 이미 말해 주므로 검색 결과처럼 섞인 목록에서만 보여 줍니다.
-  // '잠시 쉬는 중'은 칩 대신 메타 줄 끝에 조용히 붙입니다.
+  var reading = m.status === 'reading', done = m.status === 'done', pct = Math.round(m.pct * 100);
+  var sub = [b.author, done ? fmt(m.start) + ' – ' + fmt(m.endStr) : ''].filter(Boolean).map(esc).join(' · ');
+  var parts;
+  if (reading) {
+    parts = [m.D + '/' + m.L + '챕터'];
+    if (m.last) parts.push('마지막 기록 ' + ago(m.last));
+    // 큰 퍼센트와 같은 값이면 반복하지 않고, 다를 때만 분량 기준을 보여 줍니다.
+    if (m.pagePct != null && Math.round(m.pagePct * 100) !== pct) parts.push('분량 기준 ' + Math.round(m.pagePct * 100) + '%');
+    if (m.last && dnum(todayStr()) - dnum(m.last) >= 7) parts.push('잠시 쉬는 중');
+  } else parts = done ? [m.L + '챕터'].concat(m.days ? [m.days + '일 동안 읽음'] : []) : [sizeText(b, m)];
+  // 상태 칩은 탭이 이미 말해 주므로 검색 결과처럼 섞인 목록에서만 보여 줍니다.
   var side = hideChip ? '' : chipHtml(m);
-  var parts = meta.split(' · ').map(function (part) { return '<span>' + esc(part) + '</span>'; });
-  if (stale) parts.push('<span class="book-rest">잠시 쉬는 중</span>');
-  var pct = Math.round(m.pct * 100);
   return '<a class="book" href="#book-' + esc(b.id) + '">' + coverHtml(b, false, m.status) +
     '<span class="book-main"><span class="book-title">' + esc(b.title) + (b.example ? ' <span class="chip">예시</span>' : '') + '</span>' +
-    '<span class="book-sub">' + by + sub + '</span>' +
-    '<span class="book-prog"><span class="bar' + (m.status === 'done' ? ' ok' : '') + '"><i style="width:' + pct + '%"></i></span><b class="pct">' + pct + '%</b></span>' +
-    '<span class="book-meta">' + parts.join(' · ') + '</span>' + nextLine(b, m) + '</span>' +
+    '<span class="book-sub">' + sub + '</span>' +
+    (reading ? '<span class="book-prog"><span class="bar"><i style="width:' + pct + '%"></i></span><b class="pct">' + pct + '%</b></span>' : '') +
+    '<span class="book-meta">' + parts.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join(' · ') + (done && b.rating ? ' ' + starsHtml(b) : '') + '</span>' + nextLine(b, m) + '</span>' +
     (side ? '<span class="book-side">' + side + '</span>' : '') + '</a>';
 }
 
@@ -46,11 +45,13 @@ function spineHtml(b, m, on) {
     ' style="--h:' + h + ';--w:' + wide.toFixed(2) + 'rem;--t:' + tall.toFixed(2) + 'rem"><span class="spine-body"><span class="spine-title">' + esc(title) + '</span></span></a>';
 }
 function pickHtml(b, m) {
-  var pct = Math.round(m.pct * 100), g = goalInfo(b, m), i = nextLeafIndex(b);
-  var line = m.status === 'reading' && i >= 0 ? '다음 챕터: ' + b.chapters[i].t : m.status === 'done' ? fmt(m.endStr) + ' 완독' : m.L + '챕터';
-  return '<div class="pick"><div class="pick-main"><h3>' + esc(b.title) + '</h3><p>' + (b.author ? esc(b.author) : '') + '</p></div><strong class="pick-pct">' + pct + '%</strong>' +
-    '<span class="bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span><p class="pick-line">' + esc(line) + (g ? '<span>' + esc(g.short) + '</span>' : '') + '</p>' +
-    '<a class="btn primary pick-open" href="#book-' + esc(b.id) + '"' + (m.status === 'reading' && i >= 0 ? ' data-act="jump" data-id="' + esc(b.id) + '" data-i="' + i + '"' : '') + '>' + (m.status === 'reading' ? '이어 읽기' : m.status === 'done' ? '기록 보기' : '읽기 시작') + '</a></div>';
+  var pct = Math.round(m.pct * 100), g = goalInfo(b, m), i = nextLeafIndex(b), reading = m.status === 'reading';
+  var lines = reading ? [i >= 0 ? '다음 챕터: ' + b.chapters[i].t : '', g ? g.short : m.D + '/' + m.L + '챕터' + (m.last ? ' · 마지막 기록 ' + ago(m.last) : '')]
+    : m.status === 'done' ? [fmt(m.endStr) + ' 완독' + (m.days ? ' · ' + m.days + '일 동안 읽음' : '')] : [sizeText(b, m)];
+  return '<div class="pick"><div class="pick-main"><h3>' + esc(b.title) + '</h3><p>' + (b.author ? esc(b.author) : '') + '</p></div>' +
+    (reading ? '<strong class="pick-pct">' + pct + '%</strong><span class="bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' : m.status === 'done' ? starsHtml(b) : '') +
+    '<p class="pick-line">' + lines.filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</p>' +
+    '<a class="btn primary pick-open" href="#book-' + esc(b.id) + '"' + (reading && i >= 0 ? ' data-act="jump" data-id="' + esc(b.id) + '" data-i="' + i + '"' : '') + '>' + (reading ? '이어 읽기' : m.status === 'done' ? '기록 보기' : '읽기 시작') + '</a></div>';
 }
 export function resumeBookId() { var x = pickResume(Array.from(state.books.values()).map(function (b) { return { b: b, m: calcMetrics(b) }; })); return x ? x.b.id : null; }
 
@@ -74,10 +75,21 @@ function activityHtml(list) {
     '<p class="heat-legend" aria-hidden="true"><span>최근 12주</span><span class="heat-scale">적게<i class="hc"></i><i class="hc l1"></i><i class="hc l2"></i><i class="hc l3"></i>많이</span></p></section>';
 }
 
+// 고른 상태에 결과가 없을 때: 다른 상태에 찾은 책이 있으면 검색어를 둔 채 전체로 넘어갑니다.
+function noneHtml(found) {
+  var q = state.ui.q, name = { reading: '읽는 중인', todo: '독서 예정인', done: '완독한' }[state.ui.filter];
+  var more = q && name && found;
+  return '<div class="empty search-empty"><h2>' + (more ? name + ' 책에는 검색 결과가 없습니다' : q ? '검색 결과가 없습니다' : name + ' 책이 없습니다') + '</h2>' +
+    (more ? '<button class="btn" type="button" data-act="filter" data-v="all">전체에서 ' + found + '권 보기</button>'
+      : (q ? '<p>제목, 저자, 메모에서 찾지 못했습니다.</p>' : '') + '<button class="btn" type="button" data-act="reset-search">전체 서재 보기</button>') + '</div>';
+}
+
 export function libraryView() {
   var all = Array.from(state.books.values()).map(function (b) { return { b: b, m: calcMetrics(b) } });
   var cnt = { all: all.length, reading: 0, todo: 0, done: 0 };
-  all.forEach(function (x) { cnt[x.m.status]++; });
+  // 검색 중에는 탭 숫자도 찾은 책 수를 보여 줍니다.
+  if (state.ui.q) cnt.all = 0;
+  all.forEach(function (x) { if (!matchBook(x.b, state.ui.q)) return; cnt[x.m.status]++; if (state.ui.q) cnt.all++; });
   var head = '<div class="lib-head"><h1 class="page">서재</h1><div class="lib-actions"><a class="btn primary" href="#add">책 추가</a></div></div>';
   if (!all.length) {
     return head + emptyHtml();
@@ -101,20 +113,21 @@ export function libraryView() {
     if (topId) list = list.filter(function (x) { return x.b.id === topId; }).concat(list.filter(function (x) { return x.b.id !== topId; }));
   }
   var picked = shelf && list.length ? (list.find(function (x) { return x.b.id === state.ui.pick; }) || list[0]) : null;
-  var rows = !list.length ? '<div class="empty search-empty"><h2>' + (state.ui.q ? '검색 결과가 없습니다.' : '해당하는 책이 없습니다.') + '</h2><p>다른 검색어를 입력하거나 전체 서재를 확인해 보세요.</p><button class="btn" type="button" data-act="reset-search">전체 서재 보기</button></div>'
+  var memoHits = state.ui.q ? searchMemos(filtered.map(function (x) { return x.b }), state.ui.q) : [];
+  var rows = !list.length ? (memoHits.length ? '<div></div>' : noneHtml(cnt.all))
     : !shelf ? '<div class="books">' + list.map(function (x) { return bookRow(x.b, x.m, !state.ui.q); }).join('') + '</div>'
-    : [['reading', '읽는 중'], ['todo', '독서 예정'], ['done', '완독한 책']].map(function (s) {
+    : '<div class="shelves' + (cnt.todo && cnt.done ? ' pair' : '') + '">' + [['reading', '읽는 중'], ['todo', '독서 예정'], ['done', '완독한 책']].map(function (s) {
       var books = list.filter(function (x) { return x.m.status === s[0]; });
       if (!books.length) return '';
-      return '<section class="library-shelf" aria-label="' + s[1] + '"><h2 class="shelf-title">' + s[1] + '<span>' + books.length + '</span></h2><div class="spines">' +
+      return '<section class="library-shelf ' + s[0] + '" aria-label="' + s[1] + '"><h2 class="shelf-title">' + s[1] + '<span>' + books.length + '</span></h2><div class="spines">' +
         books.map(function (x) { return spineHtml(x.b, x.m, x === picked); }).join('') + '</div>' + (books.indexOf(picked) >= 0 ? pickHtml(picked.b, picked.m) : '') + '</section>';
-    }).join('');
+    }).join('') + '</div>';
   var search = all.length > 0 ? '<input type="search" class="search" data-act="search" value="' + esc(state.ui.q) + '" placeholder="제목·저자·메모 검색" aria-label="제목·저자·메모 검색" autocomplete="off">' : '';
-  var memoHits = state.ui.q ? searchMemos(filtered.map(function (x) { return x.b }), state.ui.q) : [];
-  var memoHtml = memoHits.length ? '<div class="sec-h"><h2 class="sec">메모에서 찾음</h2></div><ul class="memo-hits">' + memoHits.map(function (h) {
+  // 검색 전후로 덩어리 개수가 같아야 검색칸이 그대로 남아 한글 입력이 끊기지 않습니다.
+  var memoHtml = '<div class="memo-found">' + (memoHits.length ? '<div class="sec-h"><h2 class="sec">메모에서 찾음</h2></div><ul class="memo-hits">' + memoHits.map(function (h) {
     return '<li><a href="#book-' + esc(h.id) + '" data-act="jump" data-id="' + esc(h.id) + '" data-i="' + h.i + '"><span class="memo-hit-h"><b>' + esc(h.title) + '</b> · ' + esc(h.t) + '</span><span class="memo-hit-t">' + highlightMemo(h.text, state.ui.q) + '</span></a></li>';
-  }).join('') + '</ul>' : '';
-  var resultStatus = state.ui.q ? '<p class="search-status" role="status">책 ' + list.length + '권 · 메모 ' + memoHits.length + '개</p>' : '';
+  }).join('') + '</ul>' : '') + '</div>';
+  var resultStatus = '<p class="search-status" role="status">' + (state.ui.q ? '책 ' + list.length + '권 · 메모 ' + memoHits.length + '개' : '') + '</p>';
   return head + search + tabs + resultStatus + rows + memoHtml;
 }
 

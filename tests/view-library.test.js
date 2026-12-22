@@ -66,3 +66,28 @@ test('독서 활동: 요일·월 표시와 오늘 칸, 연속 기록이 없으�
   assert.match(html, /연속 기록 없음/);
   assert.doesNotMatch(html, /<b class="mono">0<\/b><span>일 연속/);
 });
+
+test('검색: 탭 숫자는 찾은 책 수, 메모에서만 찾으면 결과 없음 문구를 띄우지 않음', () => {
+  reset(...[{ id: 'a', title: '가나', chapters: [{ t: '1장', lv: 0, done: '2026-01-01', memo: '바다 이야기' }, { t: '2장', lv: 0, done: null, memo: '' }] },
+    { id: 'b', title: '바람', chapters: [{ t: '1장', lv: 0, done: null, memo: '' }] }].map((b) => normalizeBook(b)));
+  state.ui.q = '바람';
+  assert.match(libraryView(), /data-v="all"[^>]*>전체<em>1<\/em>/);
+  state.ui.filter = 'reading';
+  assert.match(libraryView(), /data-act="filter" data-v="all">전체에서 1권 보기/);
+  state.ui.filter = 'all'; state.ui.q = '바다';
+  assert.doesNotMatch(libraryView(), /search-empty/);
+  assert.match(libraryView(), /memo-hits/);
+  state.ui.q = '없는말';
+  assert.match(libraryView(), /검색 결과가 없습니다/);
+  state.ui.q = '';
+});
+
+test('예정·완독 책에는 진행 막대 대신 분량과 읽은 기간, 별점', () => {
+  reset(...[{ id: 'w', title: '예정', totalPages: 300, chapters: [{ t: '1장', lv: 0, done: null, memo: '' }] },
+    { id: 'd', title: '완독', rating: 4, startDate: '2026-01-01', chapters: [{ t: '1장', lv: 0, done: '2026-01-03', memo: '' }] }].map((b) => normalizeBook(b)));
+  state.ui.filter = 'todo';
+  assert.match(libraryView(), /1챕터 · 300쪽/); assert.doesNotMatch(libraryView(), /book-prog/);
+  state.ui.filter = 'done';
+  assert.match(libraryView(), /3일 동안 읽음/); assert.match(libraryView(), /별점 4점/); assert.doesNotMatch(libraryView(), /book-prog/);
+  state.ui.filter = 'all';
+});

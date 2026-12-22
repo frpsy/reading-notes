@@ -1532,3 +1532,14 @@ button.cal-d{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .t-total .t-more{margin-left:auto}
 .t-fill{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--ribbon);color:var(--bg);font:700 .9375rem/1.4 var(--sans);cursor:pointer}
 .t-total:has(.t-fill){padding-top:10px}
+
+/* v10.4 서재: 검색 결과 수, 별점, 책장 사이 빈칸, PC 두 열 */
+.lib-head{align-items:center}
+.search-status{margin:0 2px 12px}.search-status:empty{display:none}
+.library-shelf:not(.reading) .spines{margin-bottom:-1rem}
+.library-shelf:not(.reading) .pick{margin-top:1.25rem}
+@media(min-width:900px){
+  .shelves.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 40px;align-items:start}
+  .shelves.pair>.library-shelf{margin-top:0}
+  .shelves.pair>.reading{grid-column:1 / -1}
+}
