@@ -1,8 +1,8 @@
 // 연간 기록 화면: 연도별 완독 책, 월별 완료 챕터, 읽은 날.
-import { state } from "./state.js?v=88";
-import { esc, fmt } from "./util.js?v=88";
-import { coverHtml } from "./view-common.js?v=88";
-import { yearSummary } from "./core.js?v=88";
+import { state } from "./state.js?v=89";
+import { esc, fmt } from "./util.js?v=89";
+import { coverHtml } from "./view-common.js?v=89";
+import { yearSummary } from "./core.js?v=89";
 
 export function yearView(y) {
   var s = yearSummary(Array.from(state.books.values()), y);

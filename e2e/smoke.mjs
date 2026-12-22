@@ -247,6 +247,19 @@ try {
       await same.click();
       await page.waitForFunction((k) => document.querySelector('.t-row[data-i="' + k + '"]')?.getAttribute('aria-checked') === 'false', i);
       assert.equal(await rib(), before);
+      // 뒤쪽 챕터를 먼저 체크하면 앞의 빈 챕터를 한 번에 채우고 되돌릴 수 있습니다.
+      if (await page.locator('.t-row[aria-checked="false"]').count() > 1) {
+        const open = await page.locator('.t-row[aria-checked="false"]').count();
+        await page.evaluate(() => { document.querySelector('.t-ribbon i').__keep = true; });
+        await page.locator('.t-row[aria-checked="false"]').last().click();
+        assert.equal(await page.evaluate(() => document.querySelector('.t-ribbon i').__keep), true, '체크해도 끈을 새로 그리지 않음');
+        await page.locator('.t-fill').click();
+        assert.equal(await page.locator('.t-row[aria-checked="false"]').count(), 0);
+        await page.locator('#toast [data-undo]').click();
+        await page.waitForFunction((n) => document.querySelectorAll('.t-row[aria-checked="false"]').length === n, open - 1);
+        await page.locator('.t-row[aria-checked="true"]').last().click();
+        await page.waitForFunction((n) => document.querySelectorAll('.t-row[aria-checked="false"]').length === n, open);
+      } else assert.fail('시험 자료에 남은 챕터가 두 개 이상 필요합니다');
       // 오늘에서 연 책의 뒤로 가기는 오늘로 돌아옵니다.
       await page.click('.t-head h1 a');
       await page.locator('a.back[href="#today"]').click();
