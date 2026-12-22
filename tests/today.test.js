@@ -59,3 +59,19 @@ test('오늘·기록 화면: 빈 상태와 제목·메모 이스케이프', () =
   assert.match(todayView(), /오늘 3챕터 중 1챕터 읽음/);
   state.books.clear();
 });
+
+test('기록: 최근 읽은 날이 먼저 보이고, 달 이동 한계와 책별 메모', () => {
+  state.books.clear();
+  const a = mk(10, Object.fromEntries([...Array(9).keys()].map((i) => [i, '2026-10-05'])), { id: 'a', title: '가' }), b = mk(4, { 0: '2026-09-03' }, { id: 'b', title: '나' });
+  a.id = 'a'; b.id = 'b'; a.chapters[0].memo = '가 메모'; b.chapters[0].memo = '나 메모';
+  state.books.set('a', a); state.books.set('b', b);
+  state.ui.logMonth = '2026-10'; state.ui.logDay = null;
+  let html = logView();
+  assert.match(html, /10월 5일에 읽은 챕터<span>9</); assert.match(html, /3챕터 더 보기/);
+  assert.match(html, /class="log-ch" href="#book-a" data-act="jump" data-id="a" data-i="0"/);
+  assert.match(html, /이번 달 보기/); assert.doesNotMatch(html, /이전 달" disabled/);
+  state.ui.logBook = 'b'; state.ui.logMonth = '2026-09'; html = logView();
+  assert.match(html, /이전 달" disabled/);
+  assert.match(html, /나 메모<\/span>/); assert.doesNotMatch(html, /quote-text">가 메모/);
+  state.ui.logBook = ''; state.ui.logMonth = null; state.books.clear();
+});
