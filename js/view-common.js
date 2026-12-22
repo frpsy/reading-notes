@@ -1,6 +1,6 @@
 // 여러 화면이 함께 쓰는 조각(표지, 칩, 로그인 화면 등)입니다.
-import { state } from "./state.js?v=87";
-import { esc, hue } from "./util.js?v=87";
+import { state } from "./state.js?v=88";
+import { esc, hue } from "./util.js?v=88";
 
 export var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 export var DASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>';
@@ -16,6 +16,11 @@ export function coverHtml(b, lg, status) {
 export function chipHtml(m) { return '<span class="chip ' + m.status + '">' + ST[m.status] + '</span>'; }
 export function emptyHtml() { return '<div class="empty"><h2>아직 담은 책이 없습니다</h2><p>준비된 책을 담거나 목차를 붙여 넣어 책을 추가해 보세요.</p><a class="btn primary" href="#add">책 추가</a></div>'; }
 export function loadingView() { return '<p class="muted" role="status" aria-live="polite">불러오는 중…</p>'; }
+// 뒤로 가기는 책을 연 탭(오늘·서재·기록)으로 돌아갑니다. state.ui.from 은 app.js 가 탭을 그릴 때 적어 둡니다.
+export function backHtml() {
+  var names = { today: '오늘', library: '서재', log: '기록' };
+  return '<a class="back" href="#' + state.ui.from + '">← ' + names[state.ui.from] + '</a>';
+}
 export function notFound() { return '<p>이 책을 찾을 수 없습니다.</p><p><a href="#library">서재로 돌아가기</a></p>'; }
 
 // 읽는 속도 문구: 소수 첫째 자리까지, 끝의 .0 은 뺍니다

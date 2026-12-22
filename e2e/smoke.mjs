@@ -247,6 +247,10 @@ try {
       await same.click();
       await page.waitForFunction((k) => document.querySelector('.t-row[data-i="' + k + '"]')?.getAttribute('aria-checked') === 'false', i);
       assert.equal(await rib(), before);
+      // 오늘에서 연 책의 뒤로 가기는 오늘로 돌아옵니다.
+      await page.click('.t-head h1 a');
+      await page.locator('a.back[href="#today"]').click();
+      await page.locator('.t-row').first().waitFor();
       // 홈 화면 바로가기 주소 #resume은 이어 읽는 책을 엽니다.
       const href = await page.locator('.t-head h1 a').getAttribute('href');
       await page.goto(base + '#resume');
@@ -1259,6 +1263,8 @@ try {
     const rating = await row.locator('.rating').boundingBox(), cover = await row.locator('.cover').boundingBox();
     assert.ok(rating.x >= cover.x + cover.width, '평점은 표지 오른쪽 정보 영역에 표시');
     assert.equal(await row.locator('.rating').getAttribute('aria-label'), '평점 5점 중 4점');
+    await row.evaluate(el => el.click());
+    await page.locator('a.back[href="#log"]').waitFor();
     await page.goto(base + '#activity');
     const heat = await page.locator('.heat').boundingBox();
     assert.ok(heat.width <= 390 && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '히트맵이 화면을 넘지 않음');

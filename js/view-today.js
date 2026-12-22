@@ -1,8 +1,8 @@
 // 오늘: 앱을 열면 보이는 첫 화면. 오늘 읽을 챕터를 책을 열지 않고 바로 체크합니다.
-import { state } from "./state.js?v=87";
-import { esc, hue } from "./util.js?v=87";
-import { metrics as calcMetrics, dnum, todayStr, todayPlan, goalInfo, pickResume, allMemos } from "./core.js?v=87";
-import { CHECK, emptyHtml } from "./view-common.js?v=87";
+import { state } from "./state.js?v=88";
+import { esc, hue } from "./util.js?v=88";
+import { metrics as calcMetrics, dnum, todayStr, todayPlan, goalInfo, pickResume, allMemos } from "./core.js?v=88";
+import { CHECK, emptyHtml } from "./view-common.js?v=88";
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -70,13 +70,13 @@ export function todayView() {
   }
   const b = x.b, p = planOf(b), finished = x.m.status === 'done';
   const sub = p.pages ? '오늘은 ' + p.pages.from + '쪽부터 ' + p.pages.to + '쪽까지' : b.author ? esc(b.author) : '';
-  const total = finished ? '책을 다 읽었습니다' : p.read >= p.quota ? '오늘 ' + p.read + '챕터를 읽었습니다' : '오늘 ' + p.quota + '챕터 중 ' + p.read + '챕터 읽음';
+  const total = finished ? '책을 다 읽었습니다' : p.read === p.quota ? '오늘 읽을 만큼 다 읽었습니다' : p.read > p.quota ? '오늘 ' + p.read + '챕터를 읽었습니다' : '오늘 ' + p.quota + '챕터 중 ' + p.read + '챕터 읽음';
   return '<div class="t-day"><span>' + dayText() + '</span>' + goalText(x) + '</div>' +
     '<div class="t-head"><h1><a href="#book-' + esc(b.id) + '">' + esc(b.title) + '</a></h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' +
     '<ul class="t-list" aria-label="오늘 읽을 챕터"><li class="t-ribbon" role="presentation" aria-hidden="true"><i></i></li>' + p.items.map(function (it) { return rowHtml(b, it); }).join('') + '</ul>' +
     '<div class="t-total"><strong role="status">' + total + '</strong>' +
       (finished ? '<a class="t-more" href="#book-' + esc(b.id) + '">별점과 메모 남기기</a>' : p.more ? '<button type="button" class="t-more" data-act="today-more" data-id="' + esc(b.id) + '">다음 챕터도 보기</button>' : '') + '</div>' +
-    memoLink(b, p) + '<div class="t-side">' + books('함께 읽는 책') + memoHtml() + '</div>';
+    (finished ? '' : memoLink(b, p)) + '<div class="t-side">' + books('함께 읽는 책') + memoHtml() + '</div>';
 }
 
 // 책갈피 끈: 맨 위부터 이어서 읽은 마지막 챕터까지 내려옵니다. 줄 높이는 제목 길이에 따라 달라 그린 뒤에 잽니다.
