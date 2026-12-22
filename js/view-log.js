@@ -1,8 +1,8 @@
 // 기록: 읽은 날 달력과 모든 책의 메모를 한곳에서 봅니다.
-import { state } from "./state.js?v=86";
-import { esc } from "./util.js?v=86";
-import { monthLog, todayStr, allMemos } from "./core.js?v=86";
-import { quoteHtml } from "./view-today.js?v=86";
+import { state } from "./state.js?v=87";
+import { esc } from "./util.js?v=87";
+import { monthLog, todayStr, allMemos } from "./core.js?v=87";
+import { quoteHtml } from "./view-today.js?v=87";
 
 export const MEMO_STEP = 10;
 
@@ -36,10 +36,10 @@ export function logView() {
   return '<div class="lib-head"><h1 class="page">기록</h1><div class="log-nav" role="group" aria-label="달 바꾸기">' +
       '<button type="button" data-act="log-month" data-key="prev" aria-label="이전 달">‹</button><span>' + ym.slice(0, 4) + '년 ' + (+ym.slice(5)) + '월</span>' +
       '<button type="button" data-act="log-month" data-key="next" aria-label="다음 달"' + (ym >= now ? ' disabled' : '') + '>›</button></div></div>' +
-    '<p class="log-lead">' + (log.readDays ? log.readDays + '일 동안 ' + log.chapters + '챕터를 읽었습니다' : '이 달에는 읽은 기록이 없습니다') + '</p>' +
+    '<div class="log-grid"><div><p class="log-lead">' + (log.readDays ? log.readDays + '일 동안 ' + log.chapters + '챕터를 읽었습니다' : '이 달에는 읽은 기록이 없습니다') + '</p>' +
     calendarHtml(log, today) + dayHtml(log) +
-    '<div class="log-links"><a href="#year">연간 기록</a><a href="#activity">최근 12주 활동</a></div>' +
+    '<div class="log-links"><a href="#year">연간 기록</a><a href="#activity">최근 12주 활동</a></div></div>' +
     '<section class="t-sec log-memos"><h2>모아 본 메모' + (memos.length ? '<span>' + memos.length + '</span>' : '') + '</h2>' +
     (memos.length ? shown.map(quoteHtml).join('') : '<p class="log-hint">챕터나 책에 메모를 남기면 여기에 모입니다.</p>') +
-    (shown.length < memos.length ? '<button type="button" class="btn log-more" data-act="log-memos">메모 더 보기</button>' : '') + '</section>';
+    (shown.length < memos.length ? '<button type="button" class="btn log-more" data-act="log-memos">메모 더 보기</button>' : '') + '</section></div>';
 }

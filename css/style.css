@@ -1496,3 +1496,13 @@ button.cal-d{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .log-more{width:100%;margin-top:16px;min-height:48px}
 @media (prefers-reduced-motion:reduce){.t-ribbon i,.spine-body{transition:none}}
 @media (forced-colors:active){.t-ribbon i,.spine-body,.cal-d.on::before,.tabbar a[aria-current]::before{forced-color-adjust:none}}
+
+/* v10.1: 메모 남기기, 뽑은 책 정보가 탭에 가리지 않게, PC 기록 두 열 */
+.pick{scroll-margin-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.t-memo{display:flex;align-items:center;gap:12px;min-height:52px;margin:8px 0 0 52px;padding:8px 16px;border-radius:14px;background:var(--accent-soft);color:var(--ink);font-size:.9375rem;text-decoration:none}
+.t-memo b{flex:none;color:var(--accent)}
+.t-memo span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(min-width:900px){
+  .log-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,24rem);gap:64px;align-items:start}
+  .log-grid .log-memos{margin-top:4px}
+}

@@ -1,26 +1,26 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=86";
-import { state } from "./state.js?v=86";
-import { setRenderer, render } from "./bus.js?v=86";
-import { initPrefs, saveFolded } from "./prefs.js?v=86";
-import { initUndo, mutate, hideToast } from "./undo.js?v=86";
-import { initSync, removeBook } from "./sync.js?v=86";
-import { onAuth } from "./session.js?v=86";
-import { currentRoute } from "./router.js?v=86";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=86";
-import { loginView, loadingView } from "./view-common.js?v=86";
-import { libraryView, activityView, resumeBookId } from "./view-library.js?v=86";
-import { todayView, layoutRibbon, planOf, targetKey } from "./view-today.js?v=86";
-import { logView, MEMO_STEP } from "./view-log.js?v=86";
-import { settingsView } from "./view-settings.js?v=86";
-import { bookView, fillMemos } from "./view-book.js?v=86";
-import { yearView } from "./view-year.js?v=86";
-import { patchView, resetPatch } from "./patch.js?v=86";
-import { formView, bindForm } from "./view-form.js?v=86";
-import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=86";
+import * as store from "./store.js?v=87";
+import { state } from "./state.js?v=87";
+import { setRenderer, render } from "./bus.js?v=87";
+import { initPrefs, saveFolded } from "./prefs.js?v=87";
+import { initUndo, mutate, hideToast } from "./undo.js?v=87";
+import { initSync, removeBook } from "./sync.js?v=87";
+import { onAuth } from "./session.js?v=87";
+import { currentRoute } from "./router.js?v=87";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=87";
+import { loginView, loadingView } from "./view-common.js?v=87";
+import { libraryView, activityView, resumeBookId } from "./view-library.js?v=87";
+import { todayView, layoutRibbon, planOf, targetKey } from "./view-today.js?v=87";
+import { logView, MEMO_STEP } from "./view-log.js?v=87";
+import { settingsView } from "./view-settings.js?v=87";
+import { bookView, fillMemos } from "./view-book.js?v=87";
+import { yearView } from "./view-year.js?v=87";
+import { patchView, resetPatch } from "./patch.js?v=87";
+import { formView, bindForm } from "./view-form.js?v=87";
+import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=87";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=86";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=86";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=87";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=87";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
@@ -100,6 +100,7 @@ function applyJump() {
   li.scrollIntoView({ block: "center" });
   li.classList.add("flash"); setTimeout(function () { li.classList.remove("flash"); }, 1600);
   var pv = li.querySelector(".memo-preview"); if (pv) pv.open = true;
+  if (j.memo && b && !pv && !state.ui.openMemo.has(j.id + ":" + j.i)) toggleMemoEditor(b, j.i, view);
   return true;
 }
 window.addEventListener("hashchange", function () {
@@ -180,6 +181,9 @@ view.addEventListener("click", function (e) {
       // 손으로 처음 누르면 책을 뽑기만 합니다. 뽑힌 책을 누르거나 키보드·새 탭으로 열면 링크 그대로 이동합니다.
       if (e.detail === 0 || e.metaKey || e.ctrlKey || e.shiftKey || el.classList.contains("on")) break;
       e.preventDefault(); state.ui.pick = el.dataset.id; render();
+      // 책장이 여러 줄이면 책 정보가 화면 밖에 있을 수 있어, 가려진 만큼만 내립니다(하단 탭 높이는 CSS scroll-margin).
+      var pk = view.querySelector(".pick");
+      if (pk) pk.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
       break;
     case "log-month": state.ui.logMonth = shiftMonth(state.ui.logMonth || todayStr().slice(0, 7), el.dataset.key === "prev" ? -1 : 1); state.ui.logDay = null; render(); break;
     case "log-day": state.ui.logDay = state.ui.logDay === el.dataset.v ? null : el.dataset.v; render(); break;
@@ -220,7 +224,7 @@ view.addEventListener("click", function (e) {
     case "jump":
       // 메모 검색 결과·이어 읽기 '위치': 해당 책을 열고 그 챕터로 스크롤합니다(주소는 책 화면 그대로).
       e.preventDefault();
-      state.ui.jump = { id: el.dataset.id, i: +el.dataset.i };
+      state.ui.jump = { id: el.dataset.id, i: +el.dataset.i, memo: !!el.dataset.memo };
       if (location.hash !== "#book-" + el.dataset.id) location.hash = "book-" + el.dataset.id; else applyJump();
       break;
     case "memodel":
