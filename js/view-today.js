@@ -1,8 +1,8 @@
 // 오늘: 앱을 열면 보이는 첫 화면. 오늘 읽을 챕터를 책을 열지 않고 바로 체크합니다.
-import { state } from "./state.js?v=86";
-import { esc, hue } from "./util.js?v=86";
-import { metrics as calcMetrics, dnum, todayStr, todayPlan, goalInfo, pickResume, allMemos } from "./core.js?v=86";
-import { CHECK, emptyHtml } from "./view-common.js?v=86";
+import { state } from "./state.js?v=87";
+import { esc, hue } from "./util.js?v=87";
+import { metrics as calcMetrics, dnum, todayStr, todayPlan, goalInfo, pickResume, allMemos } from "./core.js?v=87";
+import { CHECK, emptyHtml } from "./view-common.js?v=87";
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -50,6 +50,13 @@ export function quoteHtml(x) {
   return '<a class="quote" href="#book-' + esc(x.id) + '" data-act="jump" data-id="' + esc(x.id) + '" data-i="' + x.i + '"><span class="quote-text">' + esc(x.memo) + '</span><span class="quote-src">' + esc(x.title) + (x.t ? ', ' + esc(x.t) : '') + '</span></a>';
 }
 
+// 오늘 읽은 마지막 챕터에 바로 메모를 남깁니다. 메모가 이미 있으면 권하지 않습니다.
+function memoLink(b, p) {
+  const read = p.items.filter(function (it) { return it.done; }), it = read[read.length - 1];
+  if (!it || b.chapters[it.i].memo) return '';
+  return '<a class="t-memo" href="#book-' + esc(b.id) + '" data-act="jump" data-memo="1" data-id="' + esc(b.id) + '" data-i="' + it.i + '"><b>메모 남기기</b><span>' + esc(it.t) + '</span></a>';
+}
+
 export function todayView() {
   const all = allBooks();
   if (!all.length) return '<h1 class="page">오늘</h1>' + emptyHtml();
@@ -69,12 +76,16 @@ export function todayView() {
     '<ul class="t-list" aria-label="오늘 읽을 챕터"><li class="t-ribbon" role="presentation" aria-hidden="true"><i></i></li>' + p.items.map(function (it) { return rowHtml(b, it); }).join('') + '</ul>' +
     '<div class="t-total"><strong role="status">' + total + '</strong>' +
       (finished ? '<a class="t-more" href="#book-' + esc(b.id) + '">별점과 메모 남기기</a>' : p.more ? '<button type="button" class="t-more" data-act="today-more" data-id="' + esc(b.id) + '">다음 챕터도 보기</button>' : '') + '</div>' +
-    '<div class="t-side">' + books('함께 읽는 책') + memoHtml() + '</div>';
+    memoLink(b, p) + '<div class="t-side">' + books('함께 읽는 책') + memoHtml() + '</div>';
 }
 
 // 책갈피 끈: 맨 위부터 이어서 읽은 마지막 챕터까지 내려옵니다. 줄 높이는 제목 길이에 따라 달라 그린 뒤에 잽니다.
+// 글꼴이 늦게 들어오거나 글자 크기가 바뀌어 줄 높이가 달라지면 다시 잽니다.
+let watched = null;
+const watcher = typeof ResizeObserver === 'function' ? new ResizeObserver(function () { layoutRibbon(); }) : null;
 export function layoutRibbon() {
   const list = document.querySelector('.t-list'), rib = list && list.querySelector('.t-ribbon i');
+  if (watcher && watched !== list) { watcher.disconnect(); if (list) watcher.observe(list); watched = list; }
   if (!rib) return;
   let last = null;
   for (const li of list.querySelectorAll('.t-item')) { if (!li.classList.contains('on')) break; last = li; }

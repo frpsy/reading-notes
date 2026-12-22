@@ -239,6 +239,11 @@ try {
       assert.equal(await page.locator('.t-row').count(), count, '체크해도 목록이 줄지 않음');
       assert.notEqual(await rib(), before, '끈이 읽은 곳까지 내려옴');
       assert.equal(await page.locator('#toast').isVisible(), false);
+      // 방금 읽은 챕터에 바로 메모를 남길 수 있습니다.
+      await page.locator('.t-memo').click();
+      await page.locator('textarea[data-act="memotext"][data-i="' + i + '"]').waitFor();
+      await page.click('button.memo-done');
+      await page.click('.brand');
       await same.click();
       await page.waitForFunction((k) => document.querySelector('.t-row[data-i="' + k + '"]')?.getAttribute('aria-checked') === 'false', i);
       assert.equal(await rib(), before);
