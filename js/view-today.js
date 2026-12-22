@@ -1,8 +1,8 @@
 // 오늘: 앱을 열면 보이는 첫 화면. 오늘 읽을 챕터를 책을 열지 않고 바로 체크합니다.
-import { state } from "./state.js?v=90";
-import { esc, hue } from "./util.js?v=90";
-import { metrics as calcMetrics, dnum, todayStr, todayPlan, goalInfo, pickResume, allMemos } from "./core.js?v=90";
-import { CHECK, emptyHtml } from "./view-common.js?v=90";
+import { state } from "./state.js?v=91";
+import { esc, hue } from "./util.js?v=91";
+import { metrics as calcMetrics, dnum, todayStr, todayPlan, goalInfo, pickResume, allMemos } from "./core.js?v=91";
+import { CHECK, emptyHtml } from "./view-common.js?v=91";
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -47,8 +47,8 @@ function memoHtml() {
   const x = list[dnum(todayStr()) % list.length];
   return '<section class="t-sec"><h2>전에 남긴 메모</h2>' + quoteHtml(x) + '</section>';
 }
-export function quoteHtml(x) {
-  return '<a class="quote" href="#book-' + esc(x.id) + '" data-act="jump" data-id="' + esc(x.id) + '" data-i="' + x.i + '"><span class="quote-text">' + esc(x.memo) + '</span><span class="quote-src">' + esc(x.title) + (x.t ? ', ' + esc(x.t) : '') + '</span></a>';
+export function quoteHtml(x, when) {
+  return '<a class="quote" href="#book-' + esc(x.id) + '" data-act="jump" data-id="' + esc(x.id) + '" data-i="' + x.i + '"><span class="quote-text">' + esc(x.memo) + '</span><span class="quote-src">' + (when ? esc(when) + ' · ' : '') + esc(x.title) + (x.t ? ', ' + esc(x.t) : '') + '</span></a>';
 }
 
 // 오늘 읽은 마지막 챕터에 바로 메모를 남깁니다. 메모가 이미 있으면 권하지 않습니다.

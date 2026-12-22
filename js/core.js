@@ -557,7 +557,7 @@ export function monthLog(books, ym) {
   books.forEach((b) => leavesOf(b.chapters || []).forEach((i) => {
     const c = b.chapters[i];
     if (!c.done || c.done.slice(0, 7) !== ym) return;
-    (days[c.done] = days[c.done] || []).push({ id: b.id, title: b.title, t: c.t });
+    (days[c.done] = days[c.done] || []).push({ id: b.id, title: b.title, i, t: c.t, memo: c.memo || "" });
     chapters++;
   }));
   const y = +ym.slice(0, 4), mo = +ym.slice(5, 7);

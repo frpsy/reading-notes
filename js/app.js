@@ -1,26 +1,26 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=90";
-import { state } from "./state.js?v=90";
-import { setRenderer, render } from "./bus.js?v=90";
-import { initPrefs, saveFolded } from "./prefs.js?v=90";
-import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=90";
-import { initSync, removeBook } from "./sync.js?v=90";
-import { onAuth } from "./session.js?v=90";
-import { currentRoute } from "./router.js?v=90";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=90";
-import { loginView, loadingView } from "./view-common.js?v=90";
-import { libraryView, activityView, resumeBookId } from "./view-library.js?v=90";
-import { todayView, layoutRibbon, planOf, targetKey, gapOf } from "./view-today.js?v=90";
-import { logView, MEMO_STEP } from "./view-log.js?v=90";
-import { settingsView } from "./view-settings.js?v=90";
-import { bookView, fillMemos } from "./view-book.js?v=90";
-import { yearView } from "./view-year.js?v=90";
-import { patchView, resetPatch } from "./patch.js?v=90";
-import { formView, bindForm } from "./view-form.js?v=90";
-import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=90";
+import * as store from "./store.js?v=91";
+import { state } from "./state.js?v=91";
+import { setRenderer, render } from "./bus.js?v=91";
+import { initPrefs, saveFolded } from "./prefs.js?v=91";
+import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=91";
+import { initSync, removeBook } from "./sync.js?v=91";
+import { onAuth } from "./session.js?v=91";
+import { currentRoute } from "./router.js?v=91";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=91";
+import { loginView, loadingView } from "./view-common.js?v=91";
+import { libraryView, activityView, resumeBookId } from "./view-library.js?v=91";
+import { todayView, layoutRibbon, planOf, targetKey, gapOf } from "./view-today.js?v=91";
+import { logView, MEMO_STEP } from "./view-log.js?v=91";
+import { settingsView } from "./view-settings.js?v=91";
+import { bookView, fillMemos } from "./view-book.js?v=91";
+import { yearView } from "./view-year.js?v=91";
+import { patchView, resetPatch } from "./patch.js?v=91";
+import { formView, bindForm } from "./view-form.js?v=91";
+import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=91";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=90";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=90";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=91";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=91";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
@@ -111,6 +111,12 @@ window.addEventListener("hashchange", function () {
   var r = currentRoute(), keep = r.name === "today" || r.name === "library" || r.name === "log" || r.name === "year" || r.name === "settings" || r.name === "activity";
   window.scrollTo(0, keep ? (scrollPos[location.hash || "#today"] || 0) : 0);
 });
+
+// 달을 옮긴 뒤 누른 버튼이 사라지거나 꺼졌으면 남은 화살표로 초점을 옮깁니다.
+function focusLogNav() {
+  if (document.activeElement && document.activeElement !== document.body && !document.activeElement.disabled) return;
+  var n = view.querySelector('.log-nav button:not(:disabled)'); if (n) n.focus({ preventScroll: true });
+}
 
 /* ---------- 이벤트 ---------- */
 document.addEventListener('click', function (e) {
@@ -206,8 +212,9 @@ view.addEventListener("click", function (e) {
       var pk = view.querySelector(".pick");
       if (pk) pk.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
       break;
-    case "log-month": state.ui.logMonth = shiftMonth(state.ui.logMonth || todayStr().slice(0, 7), el.dataset.key === "prev" ? -1 : 1); state.ui.logDay = null; render(); break;
-    case "log-day": state.ui.logDay = state.ui.logDay === el.dataset.v ? null : el.dataset.v; render(); break;
+    case "log-month": state.ui.logMonth = shiftMonth(state.ui.logMonth || todayStr().slice(0, 7), el.dataset.key === "prev" ? -1 : 1); state.ui.logDay = null; render(); focusLogNav(); break;
+    case "log-go": state.ui.logMonth = el.dataset.v; state.ui.logDay = null; render(); focusLogNav(); break;
+    case "log-day": state.ui.logDay = el.dataset.v; render(); break;
     case "log-memos": state.ui.logMemos = (state.ui.logMemos || MEMO_STEP) + MEMO_STEP; render(); break;
     case "nextdone":
       if (b) { var ni = nextLeafIndex(b); if (ni >= 0) mutate(b, function () { toggle(b, ni); }); }
@@ -298,6 +305,7 @@ view.addEventListener("toggle", function (e) {
 view.addEventListener("change", function (e) {
   var el = e.target, act = el.dataset && el.dataset.act;
   if (!act) return;
+  if (act === "log-book") { state.ui.logBook = el.value; state.ui.logMemos = 0; render(); return; }
   var r = currentRoute();
   if (r.name !== "book") return;
   var b = state.books.get(r.id);

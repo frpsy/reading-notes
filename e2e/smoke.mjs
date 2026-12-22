@@ -293,8 +293,15 @@ try {
     for (let k = 0; k < 60 && !(await page.locator('.cal-d.on').count()); k++) await page.click('[data-act="log-month"][data-key="prev"]');
     await page.locator('.cal-d.on').first().click();
     await page.locator('.log-day h2').waitFor();
-    await page.click('[data-act="log-month"][data-key="prev"]');
-    assert.equal(await page.evaluate(() => document.activeElement?.dataset?.key), 'prev', '달을 옮겨도 초점 유지');
+    // 첫 기록이 있는 달보다 앞으로는 가지 않고, 달을 옮긴 뒤에도 초점이 화살표에 남습니다.
+    for (let k = 0; k < 60 && await page.locator('[data-act="log-month"][data-key="prev"]').isEnabled(); k++) await page.click('[data-act="log-month"][data-key="prev"]');
+    assert.equal(await page.locator('[data-key="prev"]').isDisabled(), true, '첫 기록 달에서 멈춤');
+    if (await page.locator('.log-go').count()) {
+      await page.click('.log-go');
+      assert.equal(await page.locator('[data-key="next"]').isDisabled(), true, '이번 달로 돌아옴');
+      await page.click('[data-act="log-month"][data-key="prev"]');
+      assert.match(await page.evaluate(() => document.activeElement?.dataset?.key || ''), /prev|next/, '달을 옮겨도 초점 유지');
+    }
     await page.click('a[href="#activity"]');
     await page.locator('.heat').waitFor({state:'visible'});
     await page.goto(base + '#library');
