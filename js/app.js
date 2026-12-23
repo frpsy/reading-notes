@@ -1,27 +1,28 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=97";
-import { state } from "./state.js?v=97";
-import { setRenderer, render } from "./bus.js?v=97";
-import { initPrefs, saveFolded } from "./prefs.js?v=97";
-import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=97";
-import { initSync, removeBook } from "./sync.js?v=97";
-import { onAuth } from "./session.js?v=97";
-import { currentRoute } from "./router.js?v=97";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=97";
-import { loginView, loadingView } from "./view-common.js?v=97";
-import { libraryView, activityView, resumeBookId } from "./view-library.js?v=97";
-import { todayView, planOf, gapOf, showMore, refreshWindow } from "./view-today.js?v=97";
-import { logView, memosView, MEMO_STEP } from "./view-log.js?v=97";
-import { settingsView } from "./view-settings.js?v=97";
-import { bookView, fillMemos } from "./view-book.js?v=97";
-import { yearView } from "./view-year.js?v=97";
-import { patchView, resetPatch } from "./patch.js?v=97";
-import { splashDone, rememberCover, enter, before, after } from "./motion.js?v=97";
-import { formView, bindForm } from "./view-form.js?v=97";
-import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=97";
+import * as store from "./store.js?v=99";
+import { state } from "./state.js?v=99";
+import { setRenderer, render } from "./bus.js?v=99";
+import { initPrefs, saveFolded } from "./prefs.js?v=99";
+import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=99";
+import { initSync, removeBook } from "./sync.js?v=99";
+import { onAuth } from "./session.js?v=99";
+import { currentRoute } from "./router.js?v=99";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=99";
+import { loginView, loadingView } from "./view-common.js?v=99";
+import { libraryView, activityView, resumeBookId } from "./view-library.js?v=99";
+import { todayView, planOf, gapOf, showMore, refreshWindow } from "./view-today.js?v=99";
+import { logView, memosView, MEMO_STEP } from "./view-log.js?v=99";
+import { settingsView } from "./view-settings.js?v=99";
+import { bookView, fillMemos } from "./view-book.js?v=99";
+import { yearView } from "./view-year.js?v=99";
+import { patchView, resetPatch } from "./patch.js?v=99";
+import { splashDone, rememberCover, enter, before, after } from "./motion.js?v=99";
+import { initSwipe } from "./swipe.js?v=99";
+import { formView, bindForm } from "./view-form.js?v=99";
+import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=99";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=97";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=97";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=99";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=99";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
@@ -333,6 +334,7 @@ setInterval(checkDay, 60000);
 initPrefs();
 initUndo();
 initSync();
+initSwipe(view, document.getElementById("tabbar"));
 render();
 loadCatalog();
 store.start(onAuth);

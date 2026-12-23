@@ -1410,6 +1410,52 @@ try {
     await page.evaluate(() => localStorage.removeItem('e2e-books'));
   });
 
+  await step('옆으로 밀어 이동: 옆 탭, 뒤로 가기, 잘못 눌림 방지', async () => {
+    const c2 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await c2.route('**/js/config.js*', route => route.fulfill({ contentType: 'text/javascript', body: 'export const firebaseConfig = {apiKey:"test",projectId:"test"}; export const allowedEmails = ["owner@example.com"];' }));
+    await c2.route('https://www.gstatic.com/firebasejs/**', route => route.fulfill({ contentType: 'text/javascript', body: 'export * from ' + JSON.stringify(base + 'e2e/firebase-fixture.js') + ';' }));
+    await c2.addInitScript(() => {
+      if (localStorage.getItem('e2e-books')) return;
+      localStorage.setItem('e2e-signed-in', 'yes');
+      localStorage.setItem('e2e-books', JSON.stringify({ sw: { id: 'sw', title: '밀기 책', author: '', totalPages: null, startDate: '2026-01-01', endDate: null, endAuto: false, goalDate: null, rating: 0, note: '', createdAt: 1, updatedAt: 1, chapters: Array.from({ length: 30 }, (_, i) => ({ t: '챕터 ' + i, lv: 0, p: null, done: i < 2 ? '2026-01-02' : null, memo: '' })) } }));
+    });
+    const p = await c2.newPage(); p.on('pageerror', (e) => errors.push(e.message));
+    const cdp = await c2.newCDPSession(p);
+    const swipe = async (x1, y1, x2, y2) => {
+      const at = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      await at('touchStart', x1, y1);
+      for (let k = 1; k <= 6; k++) { await at('touchMove', x1 + (x2 - x1) * k / 6, y1 + (y2 - y1) * k / 6); await p.waitForTimeout(16); }
+      await at('touchEnd');
+    };
+    const on = (screen) => p.waitForFunction((s) => document.getElementById('view').dataset.screen === s && !document.documentElement.classList.contains('swiping'), screen);
+    const stays = async (screen, why) => { await p.waitForTimeout(400); assert.equal(await p.evaluate(() => document.getElementById('view').dataset.screen), screen, why); assert.equal(await p.evaluate(() => document.getElementById('view').style.translate), '', why); };
+    await p.goto(base + '#today'); await p.locator('.t-row').first().waitFor(); await p.waitForFunction(() => !document.getElementById('splash'));
+    await swipe(200, 500, 330, 505); await stays('today', '첫 탭에서는 더 갈 곳이 없음');
+    await swipe(300, 420, 120, 430); await on('library');
+    assert.equal(await p.locator('#tabbar a[aria-current]').getAttribute('data-tab'), 'library');
+    await swipe(300, 420, 120, 430); await on('log');
+    await swipe(300, 420, 120, 430); await stays('log', '마지막 탭');
+    await swipe(100, 300, 280, 300); await on('library');
+    await swipe(10, 420, 220, 420); await stays('library', '화면 끝에서 시작하면 휴대폰에 맡김');
+    await p.locator('a.tile').first().click(); await on('book');
+    await swipe(100, 420, 300, 425); await p.locator('a.tile').first().tap(); await on('book'); // 민 직후에 눌러도 바로 열림
+    await swipe(200, 700, 240, 670); await stays('book', '비스듬하면 세로로 봄');
+    const checked = () => p.locator('.chk[aria-checked="true"]').count(), n = await checked(), row = await p.locator('#ch-4').boundingBox();
+    await swipe(300, row.y + 20, 120, row.y + 22); await stays('book', '책 화면에서 왼쪽으로는 이동하지 않음');
+    await swipe(200, row.y + 20, 240, row.y + 22 + 0); await stays('book', '조금만 밀면 제자리');
+    await swipe(200, 700, 230, 400); await stays('book', '세로 스크롤은 그대로');
+    assert.ok(await p.evaluate(() => scrollY) > 100);
+    assert.equal(await checked(), n, '밀어도 챕터가 체크되지 않음');
+    await swipe(100, 420, 300, 425); await on('library');
+    await p.goto(base + '#add'); await p.locator('#f-title').waitFor();
+    await p.fill('#f-title', '쓰던 책'); await p.evaluate(() => { document.activeElement.blur(); scrollTo(0, 0); });
+    await swipe(120, 75, 320, 75); await stays('form', '입력한 내용이 있으면 나가지 않음');
+    await p.fill('#f-title', ''); await p.evaluate(() => document.activeElement.blur());
+    await swipe(120, 75, 320, 75); await on('library');
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await c2.close();
+  });
+
   await step("화면 오류 없음", async () => { assert.deepEqual(errors, []); });
   await ctx.close();
 } finally {

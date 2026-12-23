@@ -1634,3 +1634,8 @@ a.book{grid-template-columns:44px minmax(0,1fr) auto}
 .ch.leaf .ch-memo .memo-excerpt{-webkit-line-clamp:2}
 .chapters>li.ch+li.ch,.chapters>li.read-row+li.ch{background-image:linear-gradient(var(--line),var(--line));background-repeat:no-repeat;background-position:right top;background-size:calc(100% - 56px) 1px}
 @media(max-width:767px){.chapters>li.ch+li.ch,.chapters>li.read-row+li.ch{background-size:calc(100% - 52px) 1px}}
+
+/* v11.4 옆으로 밀어 이동(js/swipe.js): 가로 움직임은 앱이 받고, 세로 스크롤과 확대는 그대로 둔다 */
+body{touch-action:pan-y pinch-zoom}
+html.swiping{overflow-x:hidden}
+html.swiping #view{will-change:translate;-webkit-user-select:none;user-select:none}
