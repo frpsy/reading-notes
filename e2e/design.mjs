@@ -36,6 +36,10 @@ try{
    await ctx.route('https://www.gstatic.com/firebasejs/**',r=>r.fulfill({contentType:'text/javascript',body:`export * from ${JSON.stringify(url+'e2e/firebase-fixture.js')};`}));
    await ctx.addInitScript(b=>{if(!localStorage.getItem('e2e-books')){localStorage.setItem('e2e-signed-in','yes');localStorage.setItem('e2e-books',JSON.stringify({design:b}));}},book);
    const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
+   // 준비된 책 목록을 받는 도중에 새로 고치면 WebKit이 취소된 요청을 화면 오류로 알립니다. 다 받은 뒤(150ms 동안 새 요청 없음)에 새로 고칩니다.
+   let loading=0,last=0;const track=(d)=>(r)=>{if(r.url().includes('/catalog/')){loading+=d;last=Date.now();}};
+   page.on('request',track(1));page.on('requestfinished',track(-1));page.on('requestfailed',track(-1));
+   async function reload(){const until=Date.now()+10000;while(loading>0||Date.now()-last<150){assert.ok(Date.now()<until,`${name}: catalog keeps loading`);await page.waitForTimeout(25);}await page.reload();}
    async function fits(label){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${name} ${label}: horizontal overflow`);}
    const sizeAt390={};
    for(const theme of ['light']){
@@ -225,7 +229,7 @@ try{
     assert.ok((await page.locator('.ch.leaf .memo-tap').first().boundingBox()).height>=44,'memo preview touch target');
     const title='LongChapterTitle'.repeat(13);
     await page.evaluate(title=>{const docs=JSON.parse(localStorage.getItem('e2e-books'));docs.design.chapters[0].t=title;localStorage.setItem('e2e-books',JSON.stringify(docs));},title);
-    await page.reload();await page.locator('details.memos>summary').click();await fits('long memo heading');
+    await reload();await page.locator('details.memos>summary').click();await fits('long memo heading');
     const fontBefore=await page.locator('.ch-title').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
     await page.evaluate(()=>document.documentElement.style.fontSize='200%');
     const fontAfter=await page.locator('.ch-title').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
@@ -266,7 +270,7 @@ try{
       docs.completed.chapters.forEach(c=>c.done='2026-10-30');
       localStorage.setItem('e2e-books',JSON.stringify(docs));
     });
-    await page.goto(url+'#library');await page.reload();await page.locator('a.tile, a.book').first().waitFor();
+    await page.goto(url+'#library');await reload();await page.locator('a.tile, a.book').first().waitFor();
     // 검색은 상태와 상관없이 모든 책과 메모에서 찾고, 닫으면 보던 묶음으로 돌아옵니다.
     await page.setViewportSize({width:390,height:844});
     await page.locator('[data-act="filter"][data-v="done"]').click();
@@ -295,7 +299,7 @@ try{
     await page.emulateMedia({colorScheme:'light'});
     // 다음 챕터가 멀리 있으면 「읽던 곳으로」 한 번에 갑니다.
     await page.evaluate(()=>{const docs=JSON.parse(localStorage.getItem('e2e-books'));docs.far={...JSON.parse(JSON.stringify(Object.values(docs)[0])),title:'긴 책',chapters:Array.from({length:40},(_,i)=>({t:(i+1)+'장 이야기',lv:0,done:i<25?'2026-12-01':null,memo:''}))};localStorage.setItem('e2e-books',JSON.stringify(docs));});
-    await page.goto(url+'#book-far');await page.reload();await page.locator('.next-btn').waitFor();
+    await page.goto(url+'#book-far');await reload();await page.locator('.next-btn').waitFor();
     assert.equal((await page.locator('.next-btn').innerText()).replace(/\s+/g,' '),'26장 읽음으로 표시');
     // 읽은 챕터를 접어 두면 다음 챕터가 바로 보이므로 단추가 없고, 펼치면 나옵니다.
     assert.equal(await page.locator('.chapter-heading [data-act="jump"]').count(),0);
@@ -312,7 +316,7 @@ try{
     });
     for(const [width,height] of [[390,844],[1280,800]]){
       await page.setViewportSize({width,height});
-      await page.goto(url+'#library');await page.reload();await page.locator('a.tile, a.book').nth(14).waitFor();
+      await page.goto(url+'#library');await reload();await page.locator('a.tile, a.book').nth(14).waitFor();
       await fits('many books '+width);
       const size=await page.evaluate(()=>({sh:document.documentElement.scrollHeight,ih:innerHeight,html:getComputedStyle(document.documentElement).overflowY,body:getComputedStyle(document.body).overflowY,pos:getComputedStyle(document.body).position}));
       assert.ok(size.sh>size.ih+300,`${name} ${width}: library is taller than the screen`);
