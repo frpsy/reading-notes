@@ -1344,7 +1344,7 @@ try {
     assert.ok(rating.x >= cover.x + cover.width, '평점은 표지 오른쪽 정보 영역에 표시');
     assert.equal(await row.locator('.rating').getAttribute('aria-label'), '평점 5점 중 4점');
     await row.evaluate(el => el.click());
-    await page.locator('a.back[href="#log"]').waitFor();
+    await page.locator('a.back[href^="#year"]').waitFor();
     await page.goto(base + '#activity');
     const heat = await page.locator('.heat').boundingBox();
     assert.ok(heat.width <= 390 && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '히트맵이 화면을 넘지 않음');
@@ -1471,6 +1471,120 @@ try {
     await swipe(120, 75, 320, 75); await on('library');
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await c2.close();
+  });
+
+  await step('마무리 점검: 다른 기기의 글 보존, 초점 유지, 메뉴와 연도 이동', async () => {
+    const c3 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+    await c3.route('**/js/config.js*', route => route.fulfill({ contentType: 'text/javascript', body: 'export const firebaseConfig = {apiKey:"test",projectId:"test"}; export const allowedEmails = ["owner@example.com"];' }));
+    await c3.route('https://www.gstatic.com/firebasejs/**', route => route.fulfill({ contentType: 'text/javascript', body: `export * from ${JSON.stringify(base + 'e2e/firebase-fixture.js')};` }));
+    await c3.addInitScript(() => {
+      if (localStorage.getItem('e2e-books')) return;
+      const ch = (t, done = null, memo = '') => ({ t, lv: 0, done, memo }), mk = (id, title, chapters, x) => ({ id, title, author: '', createdAt: 1, updatedAt: 1, note: '', rating: 0, startDate: '2025-03-01', chapters, ...x });
+      localStorage.setItem('e2e-signed-in', 'yes');
+      localStorage.setItem('e2e-books', JSON.stringify({ x: mk('x', '읽는 책', [ch('하나', '2026-10-01'), ch('둘', null, '원래 글'), ch('셋'), ch('넷')], { note: '처음 메모' }), y: mk('y', '로마인 이야기 1', [ch('하나', '2025-03-01'), ch('둘', '2025-03-04')], { endDate: '2025-03-04' }) }));
+    });
+    const p = await c3.newPage(); p.on('pageerror', (e) => errors.push(e.message)); p.setDefaultTimeout(8000);
+    const db = () => p.evaluate(() => JSON.parse(localStorage.getItem('e2e-books')));
+    const remote = (id, patch) => p.evaluate(([id, patch]) => {
+      const d = JSON.parse(localStorage.getItem('e2e-books')); Object.assign(d[id], patch, { updatedAt: Date.now() + 1000 });
+      if (patch.memo1) { d[id].chapters[1].memo = patch.memo1; delete d[id].memo1; }
+      localStorage.setItem('e2e-books', JSON.stringify(d)); window.dispatchEvent(new StorageEvent('storage', { key: 'e2e-books' }));
+    }, [id, patch]);
+    const saved = (fn, arg) => p.waitForFunction(fn, arg);
+    const focused = () => p.evaluate(() => { const a = document.activeElement; return a.dataset.act || a.closest('li')?.id || a.className || a.tagName; });
+    const hit = (sel) => p.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+
+    await p.goto(base + '#book-x'); await p.locator('#ch-3').waitFor();
+    await p.locator('#ch-3 .chapter-options > summary').click();
+    assert.equal(await hit('#ch-3 .chapter-options [data-act="memo"]'), true, '마지막 챕터 메뉴도 잘리지 않음');
+    await p.keyboard.press('Escape');
+    // 초점이 메뉴를 벗어나면 닫힘
+    await p.locator('#ch-2 .chapter-options > summary').click(); await p.locator('#ch-3 .chk').focus();
+    assert.equal(await p.locator('.chapter-options[open]').count(), 0, '벗어난 메뉴는 닫힘');
+
+    // 메모를 쓰는 중에 다른 기기에서 같은 메모를 고침
+    await p.locator('#ch-1 .chapter-options > summary').click(); await p.locator('#ch-1 .chapter-options [data-act="memo"]').click();
+    const ta = p.locator('textarea[data-act="memotext"]'); await ta.waitFor();
+    await remote('x', { memo1: '휴대폰에서 쓴 글' });
+    assert.equal(await ta.inputValue(), '원래 글', '쓰는 중인 칸은 그대로');
+    await ta.pressSequentially(' 이어서');
+    await saved(() => JSON.parse(localStorage.getItem('e2e-books')).x.chapters[1].memo === '원래 글 이어서');
+    const trash = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => /trash/i.test(k))));
+    assert.match(trash, /휴대폰에서 쓴 글/, '덮인 다른 기기의 글은 휴지통에 보관');
+    await p.locator('.memo-done').focus(); await p.keyboard.press('Enter');
+    assert.equal(await focused(), 'ch-1', '완료 뒤에도 같은 줄에 초점');
+
+    // 저장이 느린 사이 다른 기기가 평점을 바꾸면, 커밋 직후 옛 메모가 담긴 응답이 먼저 온다. 방금 쓴 글이 옛 글로 돌아가면 안 된다
+    await p.locator('[data-act="edit-note"]').first().click(); const note = p.locator('textarea[data-act="note"]'); await note.evaluate((e) => { e.focus(); e.setSelectionRange(e.value.length, e.value.length); });
+    await p.evaluate(() => { window.__realisticSnapshots = true; window.__writeDelay = 700; });
+    await note.pressSequentially(' 새로 쓴 글'); await p.waitForTimeout(300); await remote('x', { rating: 4 });
+    await saved(() => JSON.parse(localStorage.getItem('e2e-books')).x.note.includes('새로 쓴 글'));
+    await p.evaluate(() => { window.__writeDelay = 0; });
+    for (let i = 0; i < 8; i++) { await note.pressSequentially('.'); await p.waitForTimeout(60); }
+    assert.equal(await note.inputValue(), '처음 메모 새로 쓴 글........');
+    await saved(() => { const x = JSON.parse(localStorage.getItem('e2e-books')).x; return x.note === '처음 메모 새로 쓴 글........' && x.rating === 4; });
+    await p.waitForTimeout(400); await p.evaluate(() => { window.__realisticSnapshots = false; });
+
+    assert.equal(await p.evaluate(() => Object.keys(localStorage).filter((k) => /trash/i.test(k)).map((k) => localStorage.getItem(k)).join().includes('"kind":"note"')), false, '저장 직후 오는 옛 글은 보관하지 않음');
+
+    // 열어 두기만 한 메모 편집창의 완료가 다른 기기의 글을 덮지 않음(초점은 독서 메모에)
+    const openMemo = async () => { await p.locator('#ch-1 .memo-preview > summary').click(); await p.locator('#ch-1 .memo-edit-tap').click(); await ta.waitFor(); };
+    await openMemo(); await note.focus(); await remote('x', { memo1: '폰에서 다시 쓴 글' });
+    await p.locator('.memo-done').click(); await p.waitForTimeout(500);
+    assert.equal((await db()).x.chapters[1].memo, '폰에서 다시 쓴 글');
+    // 내가 쓴 뒤 다른 기기가 고쳤으면 새 글을 두고, 내 글은 휴지통에 남김
+    await openMemo(); await ta.pressSequentially(' 내가 덧붙임'); await saved(() => JSON.parse(localStorage.getItem('e2e-books')).x.chapters[1].memo.endsWith('내가 덧붙임'));
+    await p.waitForTimeout(400); await remote('x', { memo1: '폰에서 다시 쓴 글' + '!' }); await p.locator('.memo-done').click(); await p.waitForTimeout(400);
+    assert.equal((await db()).x.chapters[1].memo, '폰에서 다시 쓴 글!');
+    assert.match(await p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => /trash/i.test(k)))), /내가 덧붙임/);
+    await remote('x', { memo1: '폰에서 다시 쓴 글' });
+    await openMemo(); await note.evaluate((e) => { e.focus(); e.setSelectionRange(e.value.length, e.value.length); });
+    // 다른 기기에서 목차가 바뀌면 편집창을 닫아 다른 챕터에 저장되지 않게 함
+    await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('e2e-books')); d.x.chapters.unshift({ t: '머리말', lv: 0, done: null, memo: '' }); d.x.updatedAt = Date.now() + 1000; localStorage.setItem('e2e-books', JSON.stringify(d)); window.dispatchEvent(new StorageEvent('storage', { key: 'e2e-books' })); });
+    await p.waitForFunction(() => /머리말/.test(document.getElementById('ch-0').innerText)); assert.equal(await ta.count(), 0);
+    await p.keyboard.type('!'); assert.equal(await note.inputValue(), '처음 메모 새로 쓴 글........!', '다시 그려도 커서 자리를 유지');
+    await saved(() => JSON.parse(localStorage.getItem('e2e-books')).x.note.endsWith('!'));
+    assert.equal((await db()).x.chapters[2].memo, '폰에서 다시 쓴 글');
+    await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('e2e-books')); d.x.chapters.shift(); d.x.updatedAt = Date.now() + 2000; localStorage.setItem('e2e-books', JSON.stringify(d)); window.dispatchEvent(new StorageEvent('storage', { key: 'e2e-books' })); });
+    await p.waitForFunction(() => !/머리말/.test(document.getElementById('ch-0').innerText));
+
+    // 수정 화면: 손대지 않은 칸은 다른 기기의 값을 유지
+    await p.goto(base + '#edit-x'); await p.locator('#f-title').waitFor();
+    await remote('x', { author: '폰 저자', goalDate: '2027-01-10', totalPages: 300 });
+    await p.fill('#f-title', '읽는 책 둘째 판'); await p.click('#f-submit');
+    await saved(() => JSON.parse(localStorage.getItem('e2e-books')).x.title === '읽는 책 둘째 판');
+    const x = (await db()).x;
+    assert.deepEqual([x.author, x.goalDate, x.totalPages, x.chapters[0].done], ['폰 저자', '2027-01-10', 300, '2026-10-01']);
+
+    // 여기까지 읽음: 메뉴가 닫히고 초점은 같은 줄
+    await p.locator('#ch-2 .chapter-options > summary').click(); await p.locator('#ch-2 [data-act="upto"]').click();
+    assert.equal(await p.locator('.chapter-options[open]').count(), 0); assert.equal(await focused(), 'ch-2');
+    // 남은 것만은 다른 책으로 이어지지 않음
+    await p.click('[data-act="remaining"]'); await p.goto(base + '#book-y'); await p.locator('.done-banner').waitFor();
+    assert.equal(await p.locator('[data-act="read-fold"], #ch-0').first().isVisible(), true, '완독한 책의 챕터가 비어 보이지 않음');
+    await p.locator('[data-act="reread"]').click(); assert.equal(await focused(), 'rereadno');
+    const colors = await p.locator('[data-act="rereadyes"]').evaluate((e) => { const s = getComputedStyle(e); return [s.color, s.backgroundColor]; });
+    assert.notEqual(colors[1], 'rgb(230, 230, 235)', '확인 단추 글자가 보임');
+
+    // 연간 기록: 고른 해가 보이고, 책에서 그 해로 돌아옴
+    await p.goto(base + '#year-2025'); await p.locator('.tabs a.tab').first().waitFor();
+    assert.notEqual(await p.locator('.tabs a[aria-current="page"]').evaluate((e) => getComputedStyle(e, '::before').content), 'none');
+    await p.locator('a.book').first().click(); await p.locator('.done-banner').waitFor();
+    assert.equal((await p.locator('a.back').innerText()).trim(), '‹ 연간 기록'); await p.locator('a.back').click();
+    await p.waitForFunction(() => location.hash === '#year-2025');
+
+    // 붙여 넣기 칸에 손으로 쳐도 이미 넣은 목차를 덮지 않음. 다른 권은 추가할 수 있음
+    await p.goto(base + '#add'); await p.fill('#f-toc', '1장 가\n2장 나'); await p.locator('#f-paste').pressSequentially('첫 장 이름', { delay: 150 });
+    await p.fill('#f-title', '로마인 이야기 10'); assert.equal(await p.inputValue('#f-toc'), '1장 가\n2장 나');
+    await p.fill('#f-toc', ''); await p.fill('#f-paste', ''); await p.locator('#f-paste').pressSequentially('첫째 장'); // 손으로 친 목차도 단추 한 번에 저장
+    await p.click('#f-submit'); await p.locator('.chapters').waitFor();
+    await saved(() => Object.values(JSON.parse(localStorage.getItem('e2e-books'))).some((b) => b.title === '로마인 이야기 10'));
+    // 메모를 쓰는 중에 책이 지워지면 바로 알림
+    await p.goto(base + '#book-x'); await p.locator('[data-act="edit-note"]').first().click(); await p.locator('textarea[data-act="note"]').focus();
+    await p.waitForTimeout(10500); // 방금 저장한 책은 10초 동안 지우지 않음
+    await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('e2e-books')); delete d.x; localStorage.setItem('e2e-books', JSON.stringify(d)); window.dispatchEvent(new StorageEvent('storage', { key: 'e2e-books' })); });
+    await p.getByText('이 책을 찾을 수 없습니다').waitFor();
+    await c3.close();
   });
 
   await step("화면 오류 없음", async () => { assert.deepEqual(errors, []); });

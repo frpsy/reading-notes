@@ -774,9 +774,10 @@ export function findSimilarBook(books, title) {
   for (const b of books) {
     const bt = titleKey(b.title), bm = mainKey(b.title);
     if (!bt) continue;
-    if (bt === t || (m.length >= 2 && bm === m)) return b;
+    // 둘 다 부제가 있는데 다르면(마법사의 돌·비밀의 방) 같은 시리즈의 다른 책입니다.
+    if (bt === t || (m.length >= 2 && bm === m && (bt === bm || t === m))) return b;
     const [short, long] = bt.length <= t.length ? [bt, t] : [t, bt];
-    if (short.length >= 4 && long.startsWith(short)) return b;
+    if (short.length >= 4 && long.startsWith(short) && !(/\d$/.test(short) && /^\d/.test(long.slice(short.length)))) return b; // 1권과 10권은 다른 책
   }
   return null;
 }

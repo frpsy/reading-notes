@@ -1,11 +1,12 @@
 // 로그인 상태와 저장소 실시간 목록을 연결합니다.
-import * as store from "./store.js?v=102";
-import { state } from "./state.js?v=102";
-import { render } from "./bus.js?v=102";
-import { setSync, hasPending, restorePending, flush, RECENT_MS } from "./sync.js?v=102";
-import { hideToast, showNotice } from "./undo.js?v=102";
-import { currentRoute } from "./router.js?v=102";
-import { normalizeBook, friendlyError } from "./core.js?v=102";
+import * as store from "./store.js?v=103";
+import { state } from "./state.js?v=103";
+import { render } from "./bus.js?v=103";
+import { setSync, hasPending, restorePending, flush, RECENT_MS } from "./sync.js?v=103";
+import { hideToast, showNotice } from "./undo.js?v=103";
+import { sameToc, closeMemos } from "./actions.js?v=103";
+import { currentRoute } from "./router.js?v=103";
+import { normalizeBook, friendlyError } from "./core.js?v=103";
 
 function markReady() {
   if (state.ready) return;
@@ -37,6 +38,7 @@ function recheckLater() {
 }
 function onSnap(list, meta) {
   var changed = false, seen = new Set();
+  var route = currentRoute(), was = route.name === "book" ? state.books.get(route.id) : null; // 지금 보고 있는 책
   list.forEach(function (raw) {
     var id = raw.id; seen.add(id);
     if (hasPending(id)) return;
@@ -44,7 +46,7 @@ function onSnap(list, meta) {
     if (rec && (rec.deleted || (local && (raw.updatedAt || 0) < (local.updatedAt || 0)))) { recheckLater(); return; }
     var b = normalizeBook(raw); b.id = id;
     var j = JSON.stringify(b);
-    if (state.lastJson.get(id) !== j) { state.books.set(id, b); state.lastJson.set(id, j); changed = true; }
+    if (state.lastJson.get(id) !== j) { if (local && !sameToc(local, b)) closeMemos(id); state.books.set(id, b); state.lastJson.set(id, j); changed = true; }
   });
   Array.from(state.books.keys()).forEach(function (id) {
     if (!seen.has(id) && !hasPending(id)) {
@@ -59,6 +61,9 @@ function onSnap(list, meta) {
   var view = document.getElementById("view");
   var ae = document.activeElement;
   var typing = ae && view.contains(ae) && /^(TEXTAREA|INPUT)$/.test(ae.tagName);
+  // 보던 책이 지워졌거나 목차가 바뀌었으면 입력 중이어도 다시 그립니다(쓰던 글이 다른 챕터에 저장되지 않게).
+  var now = was && state.books.get(was.id);
+  if (was && (!now || !sameToc(was, now))) { render(); return; }
   if (changed && !typing && currentRoute().name !== "form") render(); // 입력 중에는 다시 그리지 않아 글이 사라지지 않게 함
 }
 

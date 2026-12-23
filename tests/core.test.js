@@ -369,6 +369,11 @@ test("책 찾기: 직접 추가·복구한 같은 책도 이미 있는 책으로
   assert.equal(findSimilarBook(books, "도파민네이션").id, "r", "복구본도 같은 책");
   assert.equal(findSimilarBook(books, "인생의 역사"), null, "짧은 제목의 앞부분만 같으면 다른 책");
   assert.equal(findSimilarBook(books, "내면소통"), null);
+  const one = (title) => [{ id: "s", title, author: "" }];
+  assert.equal(findSimilarBook(one("로마인 이야기 1"), "로마인 이야기 10"), null, "1권과 10권은 다른 책");
+  assert.equal(findSimilarBook(one("해리 포터: 마법사의 돌"), "해리 포터: 비밀의 방"), null, "부제가 서로 다르면 다른 책");
+  assert.equal(findSimilarBook(one("사피엔스: 유인원에서 사이보그까지"), "사피엔스").id, "s", "한쪽에만 부제가 있으면 같은 책");
+  assert.equal(findSimilarBook(one("코스모스: 초판 (개정판)"), "코스모스: 초판").id, "s");
 });
 
 
