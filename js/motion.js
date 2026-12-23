@@ -61,7 +61,7 @@ export function before(act, el, view) {
   if (still()) return null;
   var bar = view.querySelector('[role="progressbar"] > i'), tab = view.querySelector('.tab[aria-pressed="true"]');
   return { act: act, i: el.dataset.i, key: el.dataset.key, v: el.dataset.v, bar: bar && bar.style.width, tab: tab && tab.getBoundingClientRect(),
-    left: view.querySelectorAll('.t-row[aria-checked="false"]').length, open: !!view.querySelector(".done-banner"),
+    left: view.querySelectorAll('.t-row[aria-checked="false"]').length, open: !!view.querySelector(".done-banner"), met: !!view.querySelector(".t-head .met"),
     i2: act === "nextdone" ? (view.querySelector(".ch.next .chk") || { dataset: {} }).dataset.i : null };
 }
 function pop(box) {
@@ -81,7 +81,7 @@ export function after(was, view) {
     var row = view.querySelector('.t-row[data-i="' + was.i + '"]');
     if (row && row.getAttribute("aria-checked") === "true") pop(row.querySelector(".t-dot"));
     // 오늘 몫을 마지막으로 채운 순간에만 표지가 한 번 가볍게 뜁니다.
-    if (was.left && !view.querySelector('.t-row[aria-checked="false"]')) run(view.querySelector(".t-hero .cover"), { transform: ["none", "translateY(-12px) rotate(-2deg)", "none"] }, 620, { easing: "ease-in-out", delay: 160 });
+    if (!was.met && view.querySelector(".t-head .met")) run(view.querySelector(".t-hero .cover"), { transform: ["none", "translateY(-12px) rotate(-2deg)", "none"] }, 620, { easing: "ease-in-out", delay: 160 });
   } else if (act === "toggle" || act === "nextdone") {
     var i = act === "nextdone" ? was.i2 : was.i, box = i != null && view.querySelector('.chk[data-i="' + i + '"]');
     if (box && box.getAttribute("aria-checked") === "true") pop(box);

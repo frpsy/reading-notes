@@ -1,8 +1,8 @@
 // 서재: 핵심 독서 기능. 독서 활동 통계는 별도 화면에 표시합니다.
-import { state } from "./state.js?v=95";
-import { esc, fmt, ago } from "./util.js?v=95";
-import { metrics as calcMetrics, dnum, todayStr, activityByDate, currentStreak, longestStreak, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo, pickResume } from "./core.js?v=95";
-import { SEARCH, PLUS, coverHtml, chipHtml, emptyHtml } from "./view-common.js?v=95";
+import { state } from "./state.js?v=96";
+import { esc, fmt, ago } from "./util.js?v=96";
+import { metrics as calcMetrics, dnum, todayStr, activityByDate, currentStreak, longestStreak, heatmapWeeks, heatmapMonths, nextLeafIndex, matchBook, searchMemos, highlightMemo, pickResume } from "./core.js?v=96";
+import { SEARCH, PLUS, coverHtml, chipHtml, emptyHtml } from "./view-common.js?v=96";
 
 function nextLine(b, m) {
   // 읽을 책은 '다음' 안내를 표시해 시작한 것처럼 보이지 않게 합니다.
@@ -85,7 +85,7 @@ export function libraryView() {
   // 검색은 상태와 상관없이 모든 책과 메모에서 찾습니다.
   var list = all.filter(function (x) { return q ? matchBook(x.b, q) : x.m.status === filter; });
   var memoHits = q ? searchMemos(all.map(function (x) { return x.b }), q) : [];
-  var rows = list.length ? (q ? '<div class="books">' + list.map(function (x) { return bookRow(x.b, x.m); }).join('') + '</div>' : '<div class="tiles">' + list.map(function (x) { return tileHtml(x.b, x.m); }).join('') + '</div>')
+  var rows = list.length ? (q ? '<div class="books">' + list.map(function (x) { return bookRow(x.b, x.m); }).join('') + '</div>' : '<div class="tiles' + (list.length > 4 ? ' many' : '') + '">' + list.map(function (x) { return tileHtml(x.b, x.m); }).join('') + '</div>')
     : memoHits.length ? '<div></div>'
     : '<div class="empty search-empty"><h2>' + (q ? '검색 결과가 없습니다' : NONE[filter]) + '</h2>' + (q ? '<p>제목, 저자, 메모에서 찾지 못했습니다.</p><button class="btn" type="button" data-act="reset-search">검색어 지우기</button>' : '') + '</div>';
   // 검색 전후로 덩어리 개수가 같아야 검색칸이 그대로 남아 한글 입력이 끊기지 않습니다.
