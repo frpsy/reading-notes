@@ -1,10 +1,11 @@
 // 책 추가·정보 수정 화면: 준비된 책 담기(책 추가일 때), 목차 붙여넣기, 미리보기.
-import { state } from "./state.js?v=102";
-import { esc } from "./util.js?v=102";
-import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=102";
-import { persist } from "./sync.js?v=102";
-import { notFound, backHtml } from "./view-common.js?v=102";
-import { catalogHtml, catalogCount } from "./catalog.js?v=102";
+import { closeMemos } from "./actions.js?v=103";
+import { state } from "./state.js?v=103";
+import { esc } from "./util.js?v=103";
+import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=103";
+import { persist } from "./sync.js?v=103";
+import { notFound, backHtml } from "./view-common.js?v=103";
+import { catalogHtml, catalogCount } from "./catalog.js?v=103";
 
 // 목차 칸과 같은 내용이므로 몇 챕터로 읽었는지만 보이고, 누르면 나눈 결과를 펼칩니다.
 function previewHtml(items, open) {
@@ -100,19 +101,27 @@ export function bindForm(id) {
     return '채웠습니다: ' + got + (extra ? ' — ' + extra : '') + (r.toc ? '' : '. 목차는 찾지 못했습니다. 목차 부분도 복사해 붙여 넣어 주세요.');
   }
   var pasteTimer = null;
-  if (paste) paste.addEventListener('input', function () {
-    clearTimeout(pasteTimer);
-    pasteTimer = setTimeout(function () {
-      if (!paste.value.trim()) { result.hidden = true; return; }
-      var r = parseBookPaste(paste.value);
-      fill(r);
-      result.textContent = describe(r);
-      result.classList.toggle('miss', !r.found.length);
-      result.hidden = false;
-      // 다 채웠으면 붙여 넣은 원문은 비워 화면을 깔끔하게 둡니다(입력 이벤트 없이 비우므로 결과 안내는 남습니다).
-      if (r.found.length) paste.value = '';
-    }, 120);
+  // 손으로 치는 동안에는 읽지 않고(칠 때마다 목차를 덮어쓰지 않게), 칸을 벗어날 때 목차가 비어 있으면 읽습니다.
+  if (paste) paste.addEventListener('change', function () { if (paste.value.trim() && !ta.value.trim()) readPaste(200); });
+  if (paste) paste.addEventListener('input', function (e) {
+    var typed = /^(insertText|insertCompositionText|insertLineBreak|delete)/.test(e.inputType || '') && (e.data || '').length < 20;
+    if (!typed || !paste.value.trim()) readPaste(120);
   });
+  function readPaste(ms) {
+    clearTimeout(pasteTimer);
+    if (!ms) { usePaste(); return; }
+    pasteTimer = setTimeout(usePaste, ms);
+  }
+  function usePaste() {
+    if (!paste.value.trim()) { result.hidden = true; return; }
+    var r = parseBookPaste(paste.value);
+    fill(r);
+    result.textContent = describe(r);
+    result.classList.toggle('miss', !r.found.length);
+    result.hidden = false;
+    // 다 채웠으면 붙여 넣은 원문은 비워 화면을 깔끔하게 둡니다(입력 이벤트 없이 비우므로 결과 안내는 남습니다).
+    if (r.found.length) paste.value = '';
+  }
   // 목차 칸에 페이지 전체를 붙여 넣어도 목차만 골라내고 나머지 칸을 채웁니다.
   ta.addEventListener('paste', function () {
     setTimeout(function () {
@@ -149,6 +158,7 @@ export function bindForm(id) {
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     if (saved) return; // 저장 뒤 화면이 바뀌기 전에 한 번 더 눌러도 같은 책을 또 만들지 않습니다.
+    if (paste && paste.value.trim() && !ta.value.trim()) readPaste(0); // 붙여 넣기 칸에 손으로 친 목차
     var title = document.getElementById('f-title').value.trim();
     var items = parseToc(ta.value);
     if (!title) { showErr('제목을 입력해 주세요.', document.getElementById('f-title')); return }
@@ -158,6 +168,9 @@ export function bindForm(id) {
     // 수정 중 그 책이 목록에서 사라졌다면(다른 기기 삭제·동기화) 새 책으로 만들지 않고 알려 줍니다.
     if (id && !b) { showErr('수정하던 책을 찾을 수 없습니다. 서재로 돌아가 다시 열어 주세요.'); return; }
     if (b) b = structuredClone(b);
+    // 손대지 않은 칸은 저장하지 않습니다. 수정 화면을 열어 둔 사이 다른 기기에서 바꾼 값을 옛 값으로 되돌리지 않기 위해서입니다.
+    var touched = function (k) { var f = document.getElementById(k); return isNew || f.value !== f.defaultValue; };
+    if (!touched('f-toc')) items = b.chapters;
     if (isNew) {
       // 한 책은 서재에 한 권만 둡니다(읽는 중·독서 예정 어느 쪽이든). 이미 있으면 그 책으로 안내하고 추가하지 않습니다.
       var dup = findSimilarBook(Array.from(state.books.values()), title);
@@ -168,7 +181,7 @@ export function bindForm(id) {
       }
       b = { id: newId(), createdAt: Date.now(), rating: 0, note: '', endDate: null, endAuto: false };
     }
-    else {
+    else if (touched('f-toc')) {
       var moved = carryOver(b.chapters, items);
       items = moved.items;
       if (moved.lost.length) {
@@ -185,11 +198,11 @@ export function bindForm(id) {
         }
       }
     }
-    b.title = title;
-    b.author = document.getElementById('f-author').value.trim();
-    b.totalPages = pages > 0 ? pages : null;
-    b.startDate = document.getElementById('f-start').value || null;
-    b.goalDate = document.getElementById('f-goal').value || null;
+    if (touched('f-title')) b.title = title;
+    if (touched('f-author')) b.author = document.getElementById('f-author').value.trim();
+    if (touched('f-pages')) b.totalPages = pages > 0 ? pages : null;
+    if (touched('f-start')) b.startDate = document.getElementById('f-start').value || null;
+    if (touched('f-goal')) b.goalDate = document.getElementById('f-goal').value || null;
     b.chapters = items;
     autoDates(b);
     var error = validateBook(b);
@@ -199,6 +212,7 @@ export function bindForm(id) {
       return;
     }
     state.books.set(b.id, b);
+    if (touched('f-toc')) closeMemos(b.id);
     saved = true; submitBtn.disabled = true;
     location.hash = 'book-' + b.id;
   });

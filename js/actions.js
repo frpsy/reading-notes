@@ -1,18 +1,20 @@
 // 책 화면의 사용자 동작(메모·접기·목표일·입력 저장). app.js 는 이벤트를 받아 여기로 넘기기만 합니다.
 // DOM 은 root(#view)를 인자로 받아 읽으며, 상태는 state 로만 바꿉니다.
-import { state } from "./state.js?v=102";
-import { render } from "./bus.js?v=102";
-import { saveFolded } from "./prefs.js?v=102";
-import { persist } from "./sync.js?v=102";
-import { offerUndo } from "./undo.js?v=102";
-import { preserve } from "./records.js?v=102";
-import { refreshMemos, mostlyFolded } from "./view-book.js?v=102";
-import { metrics as calcMetrics, isGroup, autoDates, dnum, dstr, todayStr, toggleChapter, clampPastDate } from "./core.js?v=102";
+import * as store from "./store.js?v=103";
+import { MEMO_JOIN } from "./sync-core.js?v=103";
+import { state } from "./state.js?v=103";
+import { render } from "./bus.js?v=103";
+import { saveFolded } from "./prefs.js?v=103";
+import { persist } from "./sync.js?v=103";
+import { offerUndo, showNotice } from "./undo.js?v=103";
+import { preserve } from "./records.js?v=103";
+import { refreshMemos, mostlyFolded } from "./view-book.js?v=103";
+import { metrics as calcMetrics, isGroup, autoDates, dnum, dstr, todayStr, toggleChapter, clampPastDate } from "./core.js?v=103";
 
 const memoSelector = (i) => 'textarea[data-act="memotext"][data-i="' + i + '"]';
 
 // 체크를 실수로 풀었다가 다시 누르면 원래 읽은 날을 되살립니다(오늘 날짜로 바뀌어 기록이 흐트러지지 않게).
-// 이번에 화면을 열어 둔 동안만 기억하며, 챕터 제목이 같을 때만 되살립니다.
+// 이번에 화면을 열어 둔 동안만 기억하며, 챕터 제목이 같고 같은 날일 때만 되살립니다(며칠 뒤의 체크는 새 기록입니다).
 const clearedDates = new Map();
 export function toggleChapterKeepingDate(b, i) {
   const before = b.chapters.map(function (c) { return c.done; });
@@ -20,11 +22,11 @@ export function toggleChapterKeepingDate(b, i) {
   let restored = false;
   b.chapters.forEach(function (c, j) {
     const key = b.id + ":" + j;
-    if (before[j] && !c.done) clearedDates.set(key, { t: c.t, done: before[j] });
+    if (before[j] && !c.done) clearedDates.set(key, { t: c.t, done: before[j], day: todayStr() });
     else if (!before[j] && c.done) {
       const old = clearedDates.get(key);
       clearedDates.delete(key);
-      if (old && old.t === c.t) { c.done = old.done; restored = true; }
+      if (old && old.t === c.t && old.day === todayStr()) { c.done = old.done; restored = true; }
     }
   });
   if (restored) { b.endDate = null; b.endAuto = false; autoDates(b); }
@@ -47,7 +49,14 @@ export function toggleMemoEditor(b, i, root) {
   if (state.ui.openMemo.has(k)) {
     // 열려 있으면 '메모 저장': 입력한 글을 저장하고 자동으로 닫습니다.
     const ta0 = root.querySelector(memoSelector(i)), ch0 = b.chapters[i];
-    if (ta0 && (ch0.memo || "") !== ta0.value.trim()) { ch0.memo = ta0.value.trim(); persist(b); }
+    const typed = ta0 ? ta0.value.trim() : "", stored = ch0.memo || "";
+    if (ta0 && stored !== typed && !state.localFailed.has(b.id) && isForeign(b, ta0, stored)) {
+      // 친 글은 입력마다 저장되므로, 여기서 다르면 다른 기기의 새 글입니다. 덮지 않고, 이 기기에서 쓴 글은 휴지통에 남깁니다.
+      if (typed && typed !== (state.ui.memoOrig.get(k) || "").trim() && !stored.includes(typed)) {
+        if (!archive(b, ta0, typed)) { showNotice("쓰던 글을 보관하지 못했습니다. 저장 공간을 확보한 뒤 다시 눌러 주세요"); return; }
+        showNotice("다른 기기에서 고친 글을 두고, 쓰던 글은 휴지통에 보관했습니다");
+      }
+    } else if (ta0 && stored !== typed) { ch0.memo = typed; persist(b); }
     state.ui.openMemo.delete(k);
     const orig = state.ui.memoOrig.get(k) || ""; state.ui.memoOrig.delete(k);
     if (orig && !ch0.memo) {
@@ -118,14 +127,40 @@ export function setGoalPreset(b, weeks) {
 const noteOriginal = new WeakMap();
 export function rememberNote(el) { noteOriginal.set(el, el.value); }
 
+// 쓰는 중인 입력칸은 다른 기기의 글이 와도 바꾸지 않습니다. 대신 이 칸에 없던 글(다른 기기에서 온 글)을 덮게 되면 먼저 휴지통에 보관합니다.
+// 저장 직후 서버가 잠깐 보내는 옛 글은 이 칸을 거쳐 간 글이므로 보관하지 않습니다(글 대신 짧은 값만 기억).
+const typedMarks = new Map();
+const mark = (text) => { const t = (text || "").trim(); let h = 0; for (let k = 0; k < t.length; k++) h = (h * 31 + t.charCodeAt(k)) | 0; return t.length + ":" + h; };
+function marksOf(b, el) {
+  const note = el.dataset.act === "note", key = b.id + ":" + (note ? "note" : el.dataset.i + ":" + b.chapters[+el.dataset.i].t);
+  if (!typedMarks.has(key)) typedMarks.set(key, new Set());
+  return typedMarks.get(key).add(mark(el.defaultValue));
+}
+// 저장이 겹치면 병합이 이 기기의 글끼리도 이어 붙이므로, 이어 붙인 조각마다 이 칸을 거쳐 간 글인지 봅니다.
+function isForeign(b, el, text) {
+  const own = marksOf(b, el);
+  return text.split(MEMO_JOIN).some(function (part) { return part.trim() && !own.has(mark(part)) && !el.value.includes(part.trim()); });
+}
+function archive(b, el, text) {
+  const note = el.dataset.act === "note";
+  // 보관할 자리가 없어도 입력은 막지 않습니다. 이어지는 저장이 실패를 상단에 알리고 친 글을 지킵니다.
+  try { store.archiveTrash(b, note ? "note" : "memo", note ? -1 : +el.dataset.i, text); return true; } catch (e) { return false; }
+}
+function keepForeign(b, el, text) {
+  if (isForeign(b, el, text) && archive(b, el, text)) showNotice("다른 기기에서 고친 글은 휴지통에 보관했습니다");
+  marksOf(b, el).add(mark(el.value));
+}
+
 // 독서 메모·챕터 메모 입력: 기기에 즉시 보관(저장 상태는 상단 표시가 알림).
 export function saveTypedText(b, el, act) {
   if (act === "note") {
     if (!el.value.trim() && b.note && !preserve(b, "note", -1, noteOriginal.get(el) || b.note)) { el.value = b.note; return; }
+    keepForeign(b, el, b.note || "");
     b.note = el.value; persist(b); return;
   }
   const i = +el.dataset.i, oldMemo = b.chapters[i].memo;
   if (!el.value.trim() && oldMemo && !preserve(b, "memo", i, state.ui.memoOrig.get(b.id + ":" + el.dataset.i) || oldMemo)) { el.value = oldMemo; return; }
+  keepForeign(b, el, oldMemo || "");
   b.chapters[i].memo = el.value.trim(); refreshMemos(b);
   growMemo(el);
   // 입력창에는 저장 상태를 보여 주지 않습니다. 보관·저장에 실패하면 상단 저장 표시와 안내가 알려 줍니다.
@@ -134,6 +169,12 @@ export function saveTypedText(b, el, act) {
   if (cnt) cnt.textContent = Array.from(el.value).length + "/2000";
   const del = row && row.querySelector(".memo-del");
   if (del) del.hidden = !el.value.trim() && !state.ui.memoOrig.get(b.id + ":" + el.dataset.i);
+}
+
+export function sameToc(a, b) { return a.chapters.length === b.chapters.length && a.chapters.every(function (c, i) { return c.t === b.chapters[i].t; }); }
+// 목차가 바뀌면 줄 번호로 기억한 편집 상태가 다른 챕터에 붙으므로 비웁니다.
+export function closeMemos(id) {
+  [state.ui.openMemo, state.ui.memoOrig].forEach(function (m) { Array.from(m.keys()).forEach(function (k) { if (k.startsWith(id + ":")) m.delete(k); }); });
 }
 
 // 책 정보 입력칸(날짜·평점 등)이 바뀌었을 때의 저장.
