@@ -1,8 +1,8 @@
 // 책 상세 화면: 진척, 날짜, 그래프, 챕터 체크, 메모, 평점.
-import { state } from "./state.js?v=95";
-import { esc, fmt, ago } from "./util.js?v=95";
-import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf } from "./core.js?v=95";
-import { CHECK, DASH, CHEVRON, DOTS, coverHtml, notFound, paceText, backHtml } from "./view-common.js?v=95";
+import { state } from "./state.js?v=96";
+import { esc, fmt, ago } from "./util.js?v=96";
+import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf } from "./core.js?v=96";
+import { CHECK, DASH, CHEVRON, DOTS, coverHtml, notFound, paceText, backHtml } from "./view-common.js?v=96";
 
 // 단추에는 챕터 번호만 짧게 적고, 번호가 없는 제목은 그대로 둡니다(길면 말줄임).
 function shortName(t) { const m = /^(?:제\s*)?\d+\s*(?:장|강|부|화|편)(?=[\s.,:·]|$)/.exec(t); return m ? m[0] : t; }
@@ -185,10 +185,26 @@ function ratingStars(b) {
 }
 
 // 접기 상태는 책별로 기기에만 보관합니다. 그룹이 없는 책은 제어 버튼을 표시하지 않습니다.
+// 챕터가 많은 책은 처음 열 때 읽던 묶음만 펼치고, 읽다가 다음 묶음으로 넘어가면 그 묶음을 펼칩니다.
+const FOLD_MIN = 20;
+function autoFold(b, m) {
+  const seen = state.ui.foldSeen, first = !seen.has(b.id), next = m.status === 'done' ? -1 : nextLeafIndex(b);
+  if (m.L <= FOLD_MIN || (!first && seen.get(b.id) === next)) return;
+  if (first) b.chapters.forEach(function (_, i) { if (isGroup(b.chapters, i)) state.ui.folded.add(b.id + ':' + i); });
+  for (let g = next - 1, lv = next < 0 ? 0 : b.chapters[next].lv; g >= 0 && lv > 0; g--) {
+    if (b.chapters[g].lv < lv) { lv = b.chapters[g].lv; state.ui.folded.delete(b.id + ':' + g); }
+  }
+  seen.set(b.id, next);
+}
+// 절반 넘게 접혀 있으면 단추 하나로 모두 펼치고, 아니면 모두 접습니다.
+export function mostlyFolded(b) {
+  const keys = b.chapters.map(function (_, i) { return isGroup(b.chapters, i) ? b.id + ':' + i : null; }).filter(Boolean);
+  return keys.filter(function (k) { return state.ui.folded.has(k); }).length * 2 > keys.length;
+}
 function foldAllButton(b) {
-  const groupIndices = b.chapters.map(function (_, i) { return isGroup(b.chapters, i) ? i : -1; }).filter(function (i) { return i >= 0; });
-  const allFolded = groupIndices.length > 0 && groupIndices.every(function (i) { return state.ui.folded.has(b.id + ':' + i); });
-  return groupIndices.length ? '<button type="button" class="tgl fold-all" data-act="foldall" aria-controls="chapters-list" aria-expanded="' + (!allFolded) + '">' + (allFolded ? '전체 펼치기' : '전체 접기') + '</button>' : '';
+  const hasGroup = b.chapters.some(function (_, i) { return isGroup(b.chapters, i); });
+  const allFolded = mostlyFolded(b);
+  return hasGroup ? '<button type="button" class="tgl fold-all" data-act="foldall" aria-controls="chapters-list" aria-expanded="' + (!allFolded) + '">' + (allFolded ? '전체 펼치기' : '전체 접기') + '</button>' : '';
 }
 
 function progressHtml(b, m) {
@@ -214,7 +230,7 @@ function insightsHtml(b, m) {
 
 function headHtml(b, m) {
   return '<div class="head"><details class="book-menu" data-disclosure="menu-' + esc(b.id) + '"><summary aria-label="책 설정">' + DOTS + '</summary><div class="book-menu-items"><a href="#edit-' + esc(b.id) + '">정보·목차 수정</a>' + deleteControl(b) + '</div></details>' +
-    coverHtml(b, 'lg') + '<h1>' + esc(b.title) + (b.example ? ' <span class="chip">예시</span>' : '') + '</h1>' + (b.author ? '<p class="by">' + esc(b.author) + '</p>' : '') + progressHtml(b, m) + nextButton(b, m) + '</div>';
+    coverHtml(b, 'lg') + '<div class="head-info"><h1>' + esc(b.title) + (b.example ? ' <span class="chip">예시</span>' : '') + '</h1>' + (b.author ? '<p class="by">' + esc(b.author) + '</p>' : '') + progressHtml(b, m) + '</div>' + nextButton(b, m) + '</div>';
 }
 
 function chapterHeading(b) {
@@ -231,6 +247,7 @@ export function bookView(id) {
   const b = state.books.get(id);
   if (!b) return notFound();
   const m = calcMetrics(b);
+  autoFold(b, m);
   return backHtml() + headHtml(b, m) + doneBanner(b, m) +
     chapterHeading(b) + chaptersHtml(b, m) + insightsHtml(b, m) + '<div id="memos-box">' + memosHtml(b, false) + '</div>' + noteSection(b);
 }

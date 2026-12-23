@@ -1335,6 +1335,39 @@ try {
     await page.evaluate(() => localStorage.removeItem('e2e-books'));
   });
 
+  await step('긴 책: 오늘은 다섯 챕터씩, 책은 읽던 묶음만 펼침', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(base);
+    await page.evaluate(() => {
+      const d = new Date(); d.setDate(d.getDate() + 3);
+      const goal = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), chapters = [];
+      for (let g = 0; g < 3; g++) { chapters.push({ t: '묶음 ' + g, lv: 0, p: null, done: null, memo: '' }); for (let i = 0; i < 8; i++) chapters.push({ t: g + '-' + i, lv: 1, p: null, done: null, memo: '' }); }
+      localStorage.setItem('e2e-books', JSON.stringify({ long: { id: 'long', title: '긴 책', author: '', totalPages: null, startDate: goal.slice(0, 4) - 1 + '-01-01', endDate: null, endAuto: false, goalDate: goal, rating: 0, note: '', createdAt: 1, updatedAt: 1, chapters } }));
+    });
+    await page.goto(base + '#today'); await page.reload();
+    const rows = page.locator('.t-row'), open = page.locator('.t-row[aria-checked="false"]'), more = page.locator('[data-act="today-more"]');
+    await page.locator('.t-hero', { hasText: '긴 책' }).waitFor();
+    await open.first().waitFor();
+    assert.equal(await rows.count(), 5);
+    assert.equal(await more.innerText(), '3챕터 더 보기', '오늘 몫(8챕터)에서 남은 만큼만');
+    for (let k = 4; k >= 0; k--) { await open.first().click(); await page.waitForFunction((n) => document.querySelectorAll('.t-row[aria-checked="false"]').length === n, k); }
+    assert.equal(await rows.count(), 5, '다 읽어도 줄이 저절로 바뀌지 않음');
+    assert.equal(await more.innerText(), '다음 3챕터 보기');
+    await more.click();
+    assert.deepEqual(await page.locator('.t-row .t-name').allInnerTexts(), ['0-5', '0-6', '0-7']);
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.i), '6', '새로 보인 첫 챕터로 초점 이동');
+    // 책 화면: 읽던 묶음만 펼쳐 두고, 그 묶음을 다 읽으면 다음 묶음을 폅니다.
+    await page.click('.t-hero a');
+    const shown = page.locator('.chapters > li.leaf');
+    await shown.first().waitFor();
+    assert.equal(await shown.count(), 8);
+    for (const i of [6, 7, 8]) await page.locator('#ch-' + i + ' .chk').click();
+    await page.locator('#ch-10').waitFor();
+    assert.equal(await shown.count(), 16);
+    assert.equal(await page.locator('#ch-19').count(), 0);
+    await page.evaluate(() => localStorage.removeItem('e2e-books'));
+  });
+
   await step("화면 오류 없음", async () => { assert.deepEqual(errors, []); });
   await ctx.close();
 } finally {

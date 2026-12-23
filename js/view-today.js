@@ -1,8 +1,8 @@
 // 오늘: 앱을 열면 보이는 첫 화면. 오늘 읽을 챕터를 책을 열지 않고 바로 체크합니다.
-import { state } from "./state.js?v=95";
-import { esc } from "./util.js?v=95";
-import { metrics as calcMetrics, dnum, todayStr, todayPlan, goalInfo, pickResume } from "./core.js?v=95";
-import { CHECK, coverHtml, emptyHtml } from "./view-common.js?v=95";
+import { state } from "./state.js?v=96";
+import { esc } from "./util.js?v=96";
+import { metrics as calcMetrics, dnum, todayStr, todayPlan, goalInfo, pickResume, isGroup } from "./core.js?v=96";
+import { CHECK, coverHtml, emptyHtml } from "./view-common.js?v=96";
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -10,6 +10,36 @@ function allBooks() { return Array.from(state.books.values()).map(function (b) {
 
 export function targetKey(id) { return id + ':' + todayStr(); }
 export function planOf(b) { return todayPlan(b, { target: state.ui.todayTarget.get(targetKey(b.id)) }); }
+
+// 한 화면에 들어오게 다섯 챕터씩만 보여 줍니다. 체크하는 동안 줄이 움직이지 않도록 보여 줄 챕터를 정해 둡니다.
+const STEP = 5;
+export function windowOf(b, p) {
+  const key = targetKey(b.id) + ':' + p.quota, w = state.ui.todayWin;
+  if (w && w.key === key && w.ids.every(function (i) { return b.chapters[i] && !isGroup(b.chapters, i); })) return w.ids;
+  const open = p.items.filter(function (it) { return !it.done; }).slice(0, STEP), read = p.items.filter(function (it) { return it.done; });
+  const ids = read.slice(Math.max(read.length - (STEP - open.length), 0)).concat(open).map(function (it) { return it.i; }).sort(function (a, c) { return a - c; });
+  if (ids.length) state.ui.todayWin = { key: key, ids: ids };
+  return ids;
+}
+// 다음에 보여 줄 챕터: 오늘 몫이 남았으면 그만큼까지만, 다 읽었으면 다섯 개 더
+function nextOf(b, p, ids) {
+  const rest = b.chapters.map(function (_, i) { return i; }).filter(function (i) { return !b.chapters[i].done && !isGroup(b.chapters, i) && ids.indexOf(i) < 0; });
+  const open = ids.filter(function (i) { return !b.chapters[i].done; }).length, left = p.quota - p.read - open;
+  return { ids: rest.slice(0, left > 0 ? Math.min(left, STEP) : STEP), open: open };
+}
+// 보이는 챕터를 다 읽었으면 다음 묶음으로 바꾸고, 남아 있으면 아래에 잇습니다. 새로 보인 첫 챕터를 돌려줍니다.
+export function showMore(b) {
+  const p = planOf(b), ids = windowOf(b, p), next = nextOf(b, p, ids);
+  if (!next.ids.length) return -1;
+  state.ui.todayTarget.set(targetKey(b.id), p.read + next.open + next.ids.length);
+  state.ui.todayWin = { key: targetKey(b.id) + ':' + p.quota, ids: (next.open ? ids.concat(next.ids) : next.ids).sort(function (a, c) { return a - c; }) };
+  return next.ids[0];
+}
+// 화면에 다시 들어왔을 때 보이던 챕터를 모두 읽은 상태면 다음 챕터부터 보여 줍니다.
+export function refreshWindow() {
+  const w = state.ui.todayWin, b = w && state.books.get(w.key.slice(0, w.key.lastIndexOf(':', w.key.lastIndexOf(':') - 1)));
+  if (!b || w.ids.every(function (i) { return b.chapters[i] && b.chapters[i].done; })) state.ui.todayWin = null;
+}
 
 // 고른 책이 있으면 그 책, 없으면 가장 최근에 읽은 책. 오늘 끝낸 책은 그날 하루 그대로 보여 줍니다.
 function todayBook(all) {
@@ -64,14 +94,15 @@ export function todayView() {
     return title + '<p class="t-none">' + (others.length ? '지금 읽는 책이 없습니다. 아래에서 시작할 책을 골라 보세요.' : '지금 읽는 책이 없습니다. <a href="#add">책 추가</a>') + '</p>' + books('읽을 책');
   }
   const b = x.b, p = planOf(b), finished = x.m.status === 'done';
-  const next = p.items.find(function (it) { return !it.done; }), gap = gapOf(b, p);
+  const ids = windowOf(b, p), rows = ids.map(function (i) { const c = b.chapters[i]; return { i: i, t: c.t, p: c.p ?? null, done: !!c.done }; });
+  const next = rows.find(function (it) { return !it.done; }), gap = gapOf(b, p), more = nextOf(b, p, ids), met = finished || p.read >= p.quota;
   const total = finished ? '책을 다 읽었습니다' : p.read >= p.quota ? '오늘 몫을 다 읽었습니다' : p.quota + '챕터 중 ' + p.read + '챕터';
   return title +
-    '<div class="t-hero"><a href="#book-' + esc(b.id) + '">' + coverHtml(b, 'lg', true) + '</a><p>' + x.m.L + '챕터 중 ' + x.m.D + '챕터 읽음</p>' + goalText(x) + '</div>' +
-    '<div class="sec-h t-head"><h2 class="sec" tabindex="-1">오늘 읽을 챕터</h2><span role="status">' + total + '</span></div>' +
-    '<ul class="t-list" aria-label="오늘 읽을 챕터">' + p.items.map(function (it) { return rowHtml(b, it, next ? next.i : -1); }).join('') + '</ul>' +
+    '<div class="t-hero"><a href="#book-' + esc(b.id) + '">' + coverHtml(b, 'lg') + '<span class="t-info"><b>' + esc(b.title) + '</b><span>' + x.m.L + '챕터 중 ' + x.m.D + '챕터 읽음</span><span class="bar" aria-hidden="true"><i style="width:' + Math.round(x.m.pct * 100) + '%"></i></span></span></a>' + goalText(x) + '</div>' +
+    '<div class="sec-h t-head"><h2 class="sec" tabindex="-1">오늘 읽을 챕터</h2><span role="status"' + (met ? ' class="met"' : '') + '>' + total + '</span></div>' +
+    '<ul class="t-list" aria-label="오늘 읽을 챕터">' + rows.map(function (it) { return rowHtml(b, it, next ? next.i : -1); }).join('') + '</ul>' +
     // 아래 묶음은 늘 같은 자리에 두어, 첫 체크 때도 목록이 새로 그려지지 않게 합니다(patch.js).
     '<div class="t-foot">' + (finished ? '' : memoLink(b, p)) +
       (gap.length ? '<button type="button" class="t-link" data-act="today-fill" data-id="' + esc(b.id) + '">앞의 ' + gap.length + '챕터도 읽음</button>' : '') +
-      (finished ? '<a class="t-link" href="#book-' + esc(b.id) + '">별점과 메모 남기기</a>' : p.more ? '<button type="button" class="t-link" data-act="today-more" data-id="' + esc(b.id) + '">다음 챕터도 보기</button>' : '') + '</div>' + books('다른 책');
+      (finished ? '<a class="t-link" href="#book-' + esc(b.id) + '">별점과 메모 남기기</a>' : more.ids.length ? '<button type="button" class="' + (more.open || met ? 't-link' : 'btn primary t-next') + '" data-act="today-more" data-id="' + esc(b.id) + '">' + (more.open ? more.ids.length + '챕터 더 보기' : '다음 ' + more.ids.length + '챕터 보기') + '</button>' : '') + '</div>' + books('다른 책');
 }

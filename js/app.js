@@ -1,27 +1,27 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=95";
-import { state } from "./state.js?v=95";
-import { setRenderer, render } from "./bus.js?v=95";
-import { initPrefs, saveFolded } from "./prefs.js?v=95";
-import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=95";
-import { initSync, removeBook } from "./sync.js?v=95";
-import { onAuth } from "./session.js?v=95";
-import { currentRoute } from "./router.js?v=95";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=95";
-import { loginView, loadingView } from "./view-common.js?v=95";
-import { libraryView, activityView, resumeBookId } from "./view-library.js?v=95";
-import { todayView, planOf, targetKey, gapOf } from "./view-today.js?v=95";
-import { logView, memosView, MEMO_STEP } from "./view-log.js?v=95";
-import { settingsView } from "./view-settings.js?v=95";
-import { bookView, fillMemos } from "./view-book.js?v=95";
-import { yearView } from "./view-year.js?v=95";
-import { patchView, resetPatch } from "./patch.js?v=95";
-import { splashDone, rememberCover, enter, before, after } from "./motion.js?v=95";
-import { formView, bindForm } from "./view-form.js?v=95";
-import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=95";
+import * as store from "./store.js?v=96";
+import { state } from "./state.js?v=96";
+import { setRenderer, render } from "./bus.js?v=96";
+import { initPrefs, saveFolded } from "./prefs.js?v=96";
+import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=96";
+import { initSync, removeBook } from "./sync.js?v=96";
+import { onAuth } from "./session.js?v=96";
+import { currentRoute } from "./router.js?v=96";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=96";
+import { loginView, loadingView } from "./view-common.js?v=96";
+import { libraryView, activityView, resumeBookId } from "./view-library.js?v=96";
+import { todayView, planOf, gapOf, showMore, refreshWindow } from "./view-today.js?v=96";
+import { logView, memosView, MEMO_STEP } from "./view-log.js?v=96";
+import { settingsView } from "./view-settings.js?v=96";
+import { bookView, fillMemos } from "./view-book.js?v=96";
+import { yearView } from "./view-year.js?v=96";
+import { patchView, resetPatch } from "./patch.js?v=96";
+import { splashDone, rememberCover, enter, before, after } from "./motion.js?v=96";
+import { formView, bindForm } from "./view-form.js?v=96";
+import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=96";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=95";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=95";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=96";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=96";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
@@ -46,7 +46,7 @@ function draw() {
   else if (state.phase !== "app") html = loginView();
   else if (!state.ready) html = loadingView();
   else if (r.name === "resume") { var rid = resumeBookId(); location.replace(rid ? '#book-' + rid : '#today'); return; }
-  else if (r.name === "today") html = todayView();
+  else if (r.name === "today") { if (!sameScreen) refreshWindow(); html = todayView(); }
   else if (r.name === "library") html = libraryView();
   else if (r.name === "log") html = logView();
   else if (r.name === "memos") html = memosView();
@@ -195,9 +195,9 @@ view.addEventListener("click", function (e) {
     case "today-more": {
       var mb = state.books.get(el.dataset.id);
       if (mb) {
-        var mp = planOf(mb), shown = mp.items.filter(function (x) { return !x.done; }).length;
-        state.ui.todayId = mb.id; state.ui.todayTarget.set(targetKey(mb.id), mp.read + shown + 3); render();
-        var row = view.querySelectorAll('.t-row[aria-checked="false"]')[shown]; if (row) row.focus({ preventScroll: true });
+        state.ui.todayId = mb.id;
+        var first = showMore(mb); render();
+        var row = view.querySelector('.t-row[data-i="' + first + '"]'); if (row) row.focus({ preventScroll: true });
       }
       break;
     }

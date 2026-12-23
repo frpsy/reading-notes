@@ -1,13 +1,13 @@
 // 책 화면의 사용자 동작(메모·접기·목표일·입력 저장). app.js 는 이벤트를 받아 여기로 넘기기만 합니다.
 // DOM 은 root(#view)를 인자로 받아 읽으며, 상태는 state 로만 바꿉니다.
-import { state } from "./state.js?v=95";
-import { render } from "./bus.js?v=95";
-import { saveFolded } from "./prefs.js?v=95";
-import { persist } from "./sync.js?v=95";
-import { offerUndo } from "./undo.js?v=95";
-import { preserve } from "./records.js?v=95";
-import { refreshMemos } from "./view-book.js?v=95";
-import { metrics as calcMetrics, isGroup, autoDates, dnum, dstr, todayStr, toggleChapter, clampPastDate } from "./core.js?v=95";
+import { state } from "./state.js?v=96";
+import { render } from "./bus.js?v=96";
+import { saveFolded } from "./prefs.js?v=96";
+import { persist } from "./sync.js?v=96";
+import { offerUndo } from "./undo.js?v=96";
+import { preserve } from "./records.js?v=96";
+import { refreshMemos, mostlyFolded } from "./view-book.js?v=96";
+import { metrics as calcMetrics, isGroup, autoDates, dnum, dstr, todayStr, toggleChapter, clampPastDate } from "./core.js?v=96";
 
 const memoSelector = (i) => 'textarea[data-act="memotext"][data-i="' + i + '"]';
 
@@ -91,11 +91,11 @@ export function deleteMemo(b, i, root) {
   render();
 }
 
-// 모든 묶음 접기/펼치기: 하나라도 펼쳐져 있으면 모두 접고, 모두 접혀 있으면 모두 펼칩니다.
+// 모든 묶음 접기/펼치기: 절반 넘게 접혀 있으면 모두 펼치고, 아니면 모두 접습니다.
 export function foldAll(b) {
   const keys = b.chapters.map(function (_, i) { return isGroup(b.chapters, i) ? b.id + ":" + i : null; }).filter(Boolean);
   if (!keys.length) return;
-  const expandAll = keys.every(function (key) { return state.ui.folded.has(key); });
+  const expandAll = mostlyFolded(b);
   keys.forEach(function (key) { if (expandAll) state.ui.folded.delete(key); else state.ui.folded.add(key); });
   saveFolded(); render();
 }
