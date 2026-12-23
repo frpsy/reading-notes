@@ -1,7 +1,7 @@
 // 움직임: 시작 화면을 걷고, 누른 결과가 어디서 어떻게 바뀌었는지 짧게 보여 줍니다.
 // 화면을 먼저 다 그린 뒤 그 위에 덧입히기만 하므로 기록·초점·스크롤에는 손대지 않고, 도중에 눌러도 바로 반응합니다.
 var EASE = "cubic-bezier(.22,.8,.24,1)", SPRING = "cubic-bezier(.3,1.5,.5,1)";
-function still() { return !Element.prototype.animate || matchMedia("(prefers-reduced-motion: reduce)").matches; }
+export function still() { return !Element.prototype.animate || matchMedia("(prefers-reduced-motion: reduce)").matches; }
 function run(el, frames, ms, opt) { if (el) el.animate(frames, Object.assign({ duration: ms, easing: EASE }, opt)); }
 
 /* ---------- 시작 화면 ---------- */
@@ -38,8 +38,18 @@ export function rememberCover(link, view) {
   if (c) from = { rect: c.getBoundingClientRect(), back: opening ? null : location.hash, t: performance.now() };
 }
 // 화면이 바뀌면 내용이 살짝 떠오르고, 누른 표지는 제자리에서 다음 화면의 표지 자리로 옮겨 갑니다.
+// 밀어서 넘긴 화면은 손가락이 가던 방향을 이어 옆에서 들어옵니다(1 오른쪽에서, -1 왼쪽에서).
+var side = 0;
+export function slideFrom(dir) { side = dir; }
 export function enter(view) {
-  var f = from; from = null;
+  var f = from, d = side; from = null; side = 0;
+  if (d) {
+    var root = document.documentElement;
+    view.style.translate = "";
+    if (still()) { root.classList.remove("swiping"); return; }
+    view.animate({ opacity: [0, 1], translate: [d * Math.min(innerWidth * .35, 160) + "px 0", "0 0"] }, { duration: 300, easing: EASE }).onfinish = function () { root.classList.remove("swiping"); };
+    return;
+  }
   if (still()) return;
   var c = f && performance.now() - f.t < 800 ? coverIn(view, f.back) : null, r = c && c.getBoundingClientRect();
   if (r && (!r.width || r.bottom < 0 || r.top > innerHeight)) c = null;

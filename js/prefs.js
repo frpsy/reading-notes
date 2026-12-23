@@ -1,6 +1,6 @@
 // 글자 크기·접은 묶음을 기기에 기억합니다. 저장소를 못 써도 화면은 동작합니다.
-import { state } from "./state.js?v=97";
-import { FONT_SCALE, clampFontScale, stepFontScale } from "./core.js?v=97";
+import { state } from "./state.js?v=99";
+import { FONT_SCALE, clampFontScale, stepFontScale } from "./core.js?v=99";
 
 // 글자 크기: 화면 전체 글자(rem)가 html 글자 크기에 비례하므로 배율만 바꿉니다. index.html 의 짧은 스크립트가 첫 화면 전에 같은 값을 적용합니다.
 var curScale = FONT_SCALE.def;

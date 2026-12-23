@@ -5,7 +5,7 @@
 ## 구조
 - 빌드 없는 정적 사이트(바닐라 JS ES 모듈). 외부 라이브러리는 Firebase SDK(gstatic CDN)만. 글꼴은 기기 기본 고딕(`--sans`) 하나만 쓰고 웹 글꼴을 넣지 않는다(사용자 지시 2026-12-22).
 - 순수 로직 `js/core.js`(테스트 `tests/core.test.js`). 진입점 `js/app.js`는 그리기·이벤트 연결만, 전역 상태는 `js/state.js`의 `state` 하나.
-- 모듈: `bus` 다시 그리기 · `sync`/`sync-core` 저장·병합 · `undo` · `session` 로그인·실시간 목록 · `prefs` · `router` · `catalog` · `util` · `patch` 부분 갱신 · `motion` 시작 화면·움직임 · `records` 휴지통·내보내기 · `actions` 책 화면 동작 · 화면 `view-common/today/library/log/settings/book/year/form`. 새 모듈은 `sw.js` `SHELL`과 이 목록에 추가한다.
+- 모듈: `bus` 다시 그리기 · `sync`/`sync-core` 저장·병합 · `undo` · `session` 로그인·실시간 목록 · `prefs` · `router` · `catalog` · `util` · `patch` 부분 갱신 · `motion` 시작 화면·움직임 · `swipe` 옆으로 밀어 이동 · `records` 휴지통·내보내기 · `actions` 책 화면 동작 · 화면 `view-common/today/library/log/settings/book/year/form`. 새 모듈은 `sw.js` `SHELL`과 이 목록에 추가한다.
 - 저장소 접근은 `js/store.js`·`js/store-core.js`에서만. 허용 계정 로그인 전용(체험 모드 없음), 계정별 대기열은 localStorage, 실패를 숨기지 않고 트랜잭션으로 바뀐 항목만 병합.
 - 데이터 `readingUsers/{uid}/books/{bookId}`. 구조를 바꾸면 `normalizeBook`·백업 형식·`firestore.rules.reading`(정본)·`rules-test/firestore.test.mjs`를 함께 고친다. Firebase 프로젝트는 전용 `chaekgalpi-reading`. 콘솔 규칙 게시는 사용자 승인 후에만.
 - 사용자 입력은 `escapeHtml`, 오류 문구는 `friendlyError`(한국어).
