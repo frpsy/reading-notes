@@ -1,11 +1,11 @@
 // 로그인 상태와 저장소 실시간 목록을 연결합니다.
-import * as store from "./store.js?v=96";
-import { state } from "./state.js?v=96";
-import { render } from "./bus.js?v=96";
-import { setSync, hasPending, restorePending, flush, RECENT_MS } from "./sync.js?v=96";
-import { hideToast, showNotice } from "./undo.js?v=96";
-import { currentRoute } from "./router.js?v=96";
-import { normalizeBook, friendlyError } from "./core.js?v=96";
+import * as store from "./store.js?v=97";
+import { state } from "./state.js?v=97";
+import { render } from "./bus.js?v=97";
+import { setSync, hasPending, restorePending, flush, RECENT_MS } from "./sync.js?v=97";
+import { hideToast, showNotice } from "./undo.js?v=97";
+import { currentRoute } from "./router.js?v=97";
+import { normalizeBook, friendlyError } from "./core.js?v=97";
 
 function markReady() {
   if (state.ready) return;

@@ -297,6 +297,10 @@ try{
     await page.evaluate(()=>{const docs=JSON.parse(localStorage.getItem('e2e-books'));docs.far={...JSON.parse(JSON.stringify(Object.values(docs)[0])),title:'긴 책',chapters:Array.from({length:40},(_,i)=>({t:(i+1)+'장 이야기',lv:0,done:i<25?'2026-12-01':null,memo:''}))};localStorage.setItem('e2e-books',JSON.stringify(docs));});
     await page.goto(url+'#book-far');await page.reload();await page.locator('.next-btn').waitFor();
     assert.equal((await page.locator('.next-btn').innerText()).replace(/\s+/g,' '),'26장 읽음으로 표시');
+    // 읽은 챕터를 접어 두면 다음 챕터가 바로 보이므로 단추가 없고, 펼치면 나옵니다.
+    assert.equal(await page.locator('.chapter-heading [data-act="jump"]').count(),0);
+    assert.ok(await page.evaluate(()=>document.querySelector('.ch.next').getBoundingClientRect().bottom<=innerHeight),'next chapter visible without scrolling');
+    await page.click('[data-act="read-fold"]');
     await page.click('.chapter-heading [data-act="jump"]');await page.locator('.ch.next.flash').waitFor();
     await page.waitForFunction(()=>{const r=document.querySelector('.ch.next').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;});
     await page.evaluate(()=>{const docs=JSON.parse(localStorage.getItem('e2e-books'));delete docs.far;localStorage.setItem('e2e-books',JSON.stringify(docs));});

@@ -1,27 +1,27 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=96";
-import { state } from "./state.js?v=96";
-import { setRenderer, render } from "./bus.js?v=96";
-import { initPrefs, saveFolded } from "./prefs.js?v=96";
-import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=96";
-import { initSync, removeBook } from "./sync.js?v=96";
-import { onAuth } from "./session.js?v=96";
-import { currentRoute } from "./router.js?v=96";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=96";
-import { loginView, loadingView } from "./view-common.js?v=96";
-import { libraryView, activityView, resumeBookId } from "./view-library.js?v=96";
-import { todayView, planOf, gapOf, showMore, refreshWindow } from "./view-today.js?v=96";
-import { logView, memosView, MEMO_STEP } from "./view-log.js?v=96";
-import { settingsView } from "./view-settings.js?v=96";
-import { bookView, fillMemos } from "./view-book.js?v=96";
-import { yearView } from "./view-year.js?v=96";
-import { patchView, resetPatch } from "./patch.js?v=96";
-import { splashDone, rememberCover, enter, before, after } from "./motion.js?v=96";
-import { formView, bindForm } from "./view-form.js?v=96";
-import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=96";
+import * as store from "./store.js?v=97";
+import { state } from "./state.js?v=97";
+import { setRenderer, render } from "./bus.js?v=97";
+import { initPrefs, saveFolded } from "./prefs.js?v=97";
+import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=97";
+import { initSync, removeBook } from "./sync.js?v=97";
+import { onAuth } from "./session.js?v=97";
+import { currentRoute } from "./router.js?v=97";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=97";
+import { loginView, loadingView } from "./view-common.js?v=97";
+import { libraryView, activityView, resumeBookId } from "./view-library.js?v=97";
+import { todayView, planOf, gapOf, showMore, refreshWindow } from "./view-today.js?v=97";
+import { logView, memosView, MEMO_STEP } from "./view-log.js?v=97";
+import { settingsView } from "./view-settings.js?v=97";
+import { bookView, fillMemos } from "./view-book.js?v=97";
+import { yearView } from "./view-year.js?v=97";
+import { patchView, resetPatch } from "./patch.js?v=97";
+import { splashDone, rememberCover, enter, before, after } from "./motion.js?v=97";
+import { formView, bindForm } from "./view-form.js?v=97";
+import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=97";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=96";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=96";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=97";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=97";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
@@ -50,7 +50,7 @@ function draw() {
   else if (r.name === "library") html = libraryView();
   else if (r.name === "log") html = logView();
   else if (r.name === "memos") html = memosView();
-  else if (r.name === "book") html = bookView(r.id);
+  else if (r.name === "book") { if (!sameScreen) state.ui.readFold = null; html = bookView(r.id); }
   else if (r.name === "records") html = recordsView();
   else if (r.name === "settings") html = settingsView();
   else if (r.name === "activity") html = activityView();
@@ -96,6 +96,7 @@ function applyJump() {
   var b = state.books.get(j.id), changed = false;
   if (b && state.ui.onlyRemaining && b.chapters[j.i] && b.chapters[j.i].done) { state.ui.onlyRemaining = false; changed = true; }
   if (b && b.chapters[j.i]) {
+    var rf = state.ui.readFold; if (rf && !rf.open && j.i < rf.cut) { rf.open = true; changed = true; }
     // 접어 둔 묶음 안의 챕터라면 그 묶음들을 펼칩니다.
     for (var g = j.i - 1, lv = b.chapters[j.i].lv; g >= 0 && lv > 0; g--) {
       if (b.chapters[g].lv < lv) { lv = b.chapters[g].lv; if (state.ui.folded.delete(b.id + ":" + g)) changed = true; }
@@ -142,6 +143,8 @@ view.addEventListener("click", function (e) {
     var row = e.target.closest(".chapters > li.ch.leaf");
     if (row && !e.target.closest("button, a, summary, details, input, textarea, label, .ch-memo")) el = row.querySelector('.chk[data-act="toggle"]');
   }
+  // 묶음 줄은 제목을 눌러도 접고 펼칩니다(화살표만 누르기에는 작습니다).
+  if (!el) { var gm = e.target.closest(".chapters > li.ch.group .ch-main"); if (gm) el = gm.parentElement.querySelector(".fold-btn"); }
   if (!el) return;
   var act = el.dataset.act, r = currentRoute(), b = r.name === "book" ? state.books.get(r.id) : null;
   var was = before(act, el, view);
@@ -232,6 +235,7 @@ view.addEventListener("click", function (e) {
       if (b) { var rv = +el.dataset.v; mutate(b, function () { b.rating = b.rating === rv ? 0 : rv; }); }
       break;
     case "foldall": if (b) foldAll(b); break;
+    case "read-fold": if (b && state.ui.readFold) { state.ui.readFold.open = !state.ui.readFold.open; render(); } break;
     case "fold": if (b) toggleFold(b, +el.dataset.i); break;
     case "edit-note": {
       // 독서 메모: 미리보기 펼치기 → 본문을 다시 눌러 편집 (별도 연필 아이콘 없음).

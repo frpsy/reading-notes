@@ -1623,3 +1623,14 @@ a.book{grid-template-columns:44px minmax(0,1fr) auto}
   .tiles.many .cover small{font-size:.75rem}
 }
 @media(min-width:768px){.head-info{display:contents}}
+
+/* v11.3 읽던 곳 바로 보기: 읽은 챕터는 한 줄로 접고, 묶음 줄도 흰 카드 그대로 둔다 */
+.read-row>button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 19px 0 16px;border:0;background:none;color:var(--accent);font:inherit;font-size:1rem;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.read-row>button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:var(--radius-panel)}
+.read-row svg{width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.read-row>button[aria-expanded="false"] svg{transform:rotate(-90deg)}
+.ch.group{background-color:transparent;box-shadow:none}
+.ch.group .ch-main{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ch.leaf .ch-memo .memo-excerpt{-webkit-line-clamp:2}
+.chapters>li.ch+li.ch,.chapters>li.read-row+li.ch{background-image:linear-gradient(var(--line),var(--line));background-repeat:no-repeat;background-position:right top;background-size:calc(100% - 56px) 1px}
+@media(max-width:767px){.chapters>li.ch+li.ch,.chapters>li.read-row+li.ch{background-size:calc(100% - 52px) 1px}}
