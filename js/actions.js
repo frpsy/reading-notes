@@ -1,13 +1,13 @@
 // 책 화면의 사용자 동작(메모·접기·목표일·입력 저장). app.js 는 이벤트를 받아 여기로 넘기기만 합니다.
 // DOM 은 root(#view)를 인자로 받아 읽으며, 상태는 state 로만 바꿉니다.
-import { state } from "./state.js?v=96";
-import { render } from "./bus.js?v=96";
-import { saveFolded } from "./prefs.js?v=96";
-import { persist } from "./sync.js?v=96";
-import { offerUndo } from "./undo.js?v=96";
-import { preserve } from "./records.js?v=96";
-import { refreshMemos, mostlyFolded } from "./view-book.js?v=96";
-import { metrics as calcMetrics, isGroup, autoDates, dnum, dstr, todayStr, toggleChapter, clampPastDate } from "./core.js?v=96";
+import { state } from "./state.js?v=97";
+import { render } from "./bus.js?v=97";
+import { saveFolded } from "./prefs.js?v=97";
+import { persist } from "./sync.js?v=97";
+import { offerUndo } from "./undo.js?v=97";
+import { preserve } from "./records.js?v=97";
+import { refreshMemos, mostlyFolded } from "./view-book.js?v=97";
+import { metrics as calcMetrics, isGroup, autoDates, dnum, dstr, todayStr, toggleChapter, clampPastDate } from "./core.js?v=97";
 
 const memoSelector = (i) => 'textarea[data-act="memotext"][data-i="' + i + '"]';
 
@@ -97,6 +97,7 @@ export function foldAll(b) {
   if (!keys.length) return;
   const expandAll = mostlyFolded(b);
   keys.forEach(function (key) { if (expandAll) state.ui.folded.delete(key); else state.ui.folded.add(key); });
+  if (state.ui.readFold) state.ui.readFold.open = expandAll;
   saveFolded(); render();
 }
 

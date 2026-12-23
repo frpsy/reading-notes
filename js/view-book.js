@@ -1,8 +1,8 @@
 // 책 상세 화면: 진척, 날짜, 그래프, 챕터 체크, 메모, 평점.
-import { state } from "./state.js?v=96";
-import { esc, fmt, ago } from "./util.js?v=96";
-import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf } from "./core.js?v=96";
-import { CHECK, DASH, CHEVRON, DOTS, coverHtml, notFound, paceText, backHtml } from "./view-common.js?v=96";
+import { state } from "./state.js?v=97";
+import { esc, fmt, ago } from "./util.js?v=97";
+import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf } from "./core.js?v=97";
+import { CHECK, DASH, CHEVRON, DOTS, coverHtml, notFound, paceText, backHtml } from "./view-common.js?v=97";
 
 // 단추에는 챕터 번호만 짧게 적고, 번호가 없는 제목은 그대로 둡니다(길면 말줄임).
 function shortName(t) { const m = /^(?:제\s*)?\d+\s*(?:장|강|부|화|편)(?=[\s.,:·]|$)/.exec(t); return m ? m[0] : t; }
@@ -79,11 +79,41 @@ function noteEditor(note) {
   return (note ? memoPreview(note, 'note', 'note') : '') + '<details class="note-editor' + (note ? ' has-note' : '') + '" data-disclosure="note-edit"' + (note ? '' : ' open') + '><summary aria-label="' + (note ? '독서 메모 편집 종료' : '독서 메모 입력란 열고 닫기') + '">' + (note ? '편집 완료' : '<span class="note-closed">메모 쓰기</span><span class="note-open">접기</span>') + '</summary><label class="fld" style="margin-top:12px"><span>전체 느낌, 남기고 싶은 문장</span><textarea maxlength="20000" id="d-note" data-act="note">' + esc(note || '') + '</textarea></label></details>';
 }
 
+// 앞에서부터 이어서 읽은 챕터는 한 줄로 접어, 읽던 곳이 바로 보이게 합니다.
+// 접는 자리는 화면에 들어올 때 한 번만 정합니다(체크하는 동안 줄이 움직이지 않게). 바로 앞 한 줄은 남겨 둡니다.
+const READ_MIN = 3;
+function topRead(ch) { // 맨 위 단계 줄 중 앞에서부터 다 읽은 줄의 번호들과, 그다음 줄 번호
+  const starts = [];
+  let i = 0;
+  while (i < ch.length) {
+    let end = i + 1;
+    while (end < ch.length && ch[end].lv > ch[i].lv) end++;
+    for (let j = i; j < end; j++) if (!ch[j].done && !isGroup(ch, j)) return { starts: starts, end: i };
+    starts.push(i); i = end;
+  }
+  return { starts: starts, end: i };
+}
+function readCut(b, m) {
+  const run = topRead(b.chapters), n = run.starts.length;
+  let f = state.ui.readFold;
+  if (!f || f.id !== b.id) {
+    const cut = m.status === 'done' ? (n > READ_MIN ? run.end : 0) : n > READ_MIN ? run.starts[n - 1] : 0;
+    f = state.ui.readFold = { id: b.id, cut: cut, open: false };
+  }
+  // 펼친 동안에는 체크를 풀어도 접기 줄을 그대로 두고, 접을 때는 안 읽은 챕터 앞까지만 접습니다.
+  return f.open ? f.cut : Math.min(f.cut, run.end);
+}
+function readRow(b, cut) {
+  const open = state.ui.readFold.open, n = b.chapters.filter(function (_, i) { return i < cut && b.chapters[i].done && !isGroup(b.chapters, i); }).length;
+  return '<li class="read-row"><button type="button" data-act="read-fold" aria-expanded="' + open + '"><span>읽은 ' + n + '챕터 ' + (open ? '접기' : '보기') + '</span>' + CHEVRON + '</button></li>';
+}
+
 function chaptersHtml(b, m) {
   const ui = state.ui;
   const ch = b.chapters, nextLeaf = m.status === 'done' ? -1 : m.leafIdx.find(function (i) { return !ch[i].done });
-  let out = '', skipLv = null;
-  for (let i = 0; i < ch.length; i++) {
+  const fold = readCut(b, m), cut = ui.onlyRemaining ? 0 : fold; // 「남은 것만」일 때도 접는 자리는 정해 둡니다(메모에서 바로 올 때 필요).
+  let out = cut ? readRow(b, cut) : '', skipLv = null;
+  for (let i = cut && !ui.readFold.open ? cut : 0; i < ch.length; i++) {
     const c = ch[i], page = c.p != null ? '<span class="pg">' + c.p + '쪽</span>' : '';
     if (skipLv !== null) { if (c.lv > skipLv) continue; skipLv = null }
     if (isGroup(ch, i)) {
@@ -233,10 +263,20 @@ function headHtml(b, m) {
     coverHtml(b, 'lg') + '<div class="head-info"><h1>' + esc(b.title) + (b.example ? ' <span class="chip">예시</span>' : '') + '</h1>' + (b.author ? '<p class="by">' + esc(b.author) + '</p>' : '') + progressHtml(b, m) + '</div>' + nextButton(b, m) + '</div>';
 }
 
-function chapterHeading(b) {
+// 다음 챕터 위에 실제로 보이는 줄 수(접힌 묶음 안은 세지 않음)
+function rowsBefore(b, i, from) {
+  let n = 0, skip = null;
+  for (let j = from; j < i; j++) {
+    if (skip !== null) { if (b.chapters[j].lv > skip) continue; skip = null; }
+    n++;
+    if (state.ui.folded.has(b.id + ':' + j) && isGroup(b.chapters, j)) skip = b.chapters[j].lv;
+  }
+  return n;
+}
+function chapterHeading(b, m) {
   // 다음 챕터가 목록 아래쪽에 있으면 그 자리로 바로 가는 단추를 둡니다.
-  const i = nextLeafIndex(b), far = i > 5 && !state.ui.onlyRemaining;
-  return '<div class="sec-h chapter-heading"><h2 class="sec">챕터</h2><div class="chapter-actions">' + (far ? '<button type="button" class="tgl" data-act="jump" data-id="' + esc(b.id) + '" data-i="' + i + '">읽던 곳으로</button>' : '') + '<button type="button" class="tgl" data-act="remaining" aria-pressed="' + state.ui.onlyRemaining + '">' + (state.ui.onlyRemaining ? '모두 보기' : '남은 것만') + '</button>' + foldAllButton(b) + '</div></div>';
+  const i = nextLeafIndex(b), only = state.ui.onlyRemaining, cut = only ? 0 : readCut(b, m), far = !only && rowsBefore(b, i, state.ui.readFold.open ? 0 : cut) > 5;
+  return '<div class="sec-h chapter-heading"><h2 class="sec">챕터</h2><div class="chapter-actions">' + (far ? '<button type="button" class="tgl" data-act="jump" data-id="' + esc(b.id) + '" data-i="' + i + '">읽던 곳으로</button>' : '') + '' + (m.status === 'done' && !only ? '' : '<button type="button" class="tgl" data-act="remaining" aria-pressed="' + only + '">' + (only ? '모두 보기' : '남은 것만') + '</button>') + foldAllButton(b) + '</div></div>';
 }
 
 function noteSection(b) {
@@ -249,5 +289,5 @@ export function bookView(id) {
   const m = calcMetrics(b);
   autoFold(b, m);
   return backHtml() + headHtml(b, m) + doneBanner(b, m) +
-    chapterHeading(b) + chaptersHtml(b, m) + insightsHtml(b, m) + '<div id="memos-box">' + memosHtml(b, false) + '</div>' + noteSection(b);
+    chapterHeading(b, m) + chaptersHtml(b, m) + insightsHtml(b, m) + '<div id="memos-box">' + memosHtml(b, false) + '</div>' + noteSection(b);
 }

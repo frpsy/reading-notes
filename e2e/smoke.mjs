@@ -1365,6 +1365,48 @@ try {
     await page.locator('#ch-10').waitFor();
     assert.equal(await shown.count(), 16);
     assert.equal(await page.locator('#ch-19').count(), 0);
+    const g = page.locator('.chapters > li.group').last(), arrow = g.locator('.fold-btn');
+    await g.locator('.ch-title').click();
+    await page.locator('#ch-19').waitFor();
+    assert.equal(await arrow.getAttribute('aria-expanded'), 'true', '묶음 제목을 눌러도 펼쳐짐');
+    assert.equal(await g.locator('.chk').getAttribute('aria-checked'), 'false', '묶음 제목은 체크하지 않음');
+    // 저장이 끝나기 전에 책을 지우면 다음 시험에서 「삭제한 책」 안내가 뜹니다.
+    await page.waitForFunction(() => document.getElementById('sync').dataset.state === 'saved' && !Object.keys(localStorage).some((k) => /pending/i.test(k)));
+    await page.evaluate(() => localStorage.removeItem('e2e-books'));
+  });
+
+  await step('읽은 챕터는 한 줄로 접고, 체크하는 동안 줄이 움직이지 않음', async () => {
+    await page.goto(base);
+    await page.evaluate(() => {
+      const mk = (id, read, memoAt) => ({ id, title: id, author: '', totalPages: null, startDate: '2026-01-01', endDate: read === 10 ? '2026-01-02' : null, endAuto: false, goalDate: null, rating: 0, note: '', createdAt: 1, updatedAt: 1,
+        chapters: Array.from({ length: 10 }, (_, i) => ({ t: '챕터 ' + i, lv: 0, p: null, done: i < read ? '2026-01-02' : null, memo: i === memoAt ? '앞쪽 메모' : '' })) });
+      localStorage.setItem('e2e-books', JSON.stringify({ half: mk('half', 6, 1), full: mk('full', 10, -1), few: mk('few', 3, -1) }));
+    });
+    const rows = page.locator('.chapters > li.leaf'), fold = page.locator('[data-act="read-fold"]');
+    await page.goto(base + '#book-half'); await page.reload(); await fold.waitFor();
+    assert.equal(await fold.innerText(), '읽은 5챕터 보기');
+    assert.equal(await rows.first().getAttribute('id'), 'ch-5', '바로 앞 한 줄은 남김');
+    await page.locator('#ch-6 .chk').click(); await page.locator('#ch-6.done').waitFor();
+    assert.equal(await rows.count(), 5, '체크해도 줄 수가 그대로');
+    await fold.click(); await page.locator('#ch-0').waitFor();
+    assert.equal(await rows.count(), 10);
+    assert.equal(await fold.getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.act), 'read-fold', '초점 유지');
+    const top = () => page.locator('#ch-0').evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY)), y = await top();
+    await page.locator('#ch-0 .chk').click(); await page.locator('#ch-0:not(.done)').waitFor();
+    assert.equal(await top(), y, '펼친 채 체크를 풀어도 줄이 밀리지 않음');
+    await page.locator('#ch-0 .chk').click(); await page.locator('#ch-0.done').waitFor();
+    await fold.click(); assert.equal(await rows.count(), 5);
+    // 「남은 것만」을 켠 채 메모 목록에서 접힌 챕터로 와도 그 줄이 보입니다.
+    await page.click('[data-act="remaining"]');
+    await page.goto(base + '#memos'); await page.locator('.quote', { hasText: '앞쪽 메모' }).click();
+    await page.locator('#ch-1 .memo-preview[open]').waitFor();
+    await page.goto(base + '#book-full'); await fold.waitFor();
+    assert.equal(await fold.innerText(), '읽은 10챕터 보기'); assert.equal(await rows.count(), 0);
+    await page.goto(base + '#book-few'); await page.locator('#ch-0').waitFor();
+    assert.equal(await fold.count(), 0, '조금 읽은 책은 접지 않음');
+    // 저장이 끝나기 전에 책을 지우면 다음 시험에서 「삭제한 책」 안내가 뜹니다.
+    await page.waitForFunction(() => document.getElementById('sync').dataset.state === 'saved' && !Object.keys(localStorage).some((k) => /pending/i.test(k)));
     await page.evaluate(() => localStorage.removeItem('e2e-books'));
   });
 
