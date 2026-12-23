@@ -1,27 +1,27 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=94";
-import { state } from "./state.js?v=94";
-import { setRenderer, render } from "./bus.js?v=94";
-import { initPrefs, saveFolded } from "./prefs.js?v=94";
-import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=94";
-import { initSync, removeBook } from "./sync.js?v=94";
-import { onAuth } from "./session.js?v=94";
-import { currentRoute } from "./router.js?v=94";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=94";
-import { loginView, loadingView } from "./view-common.js?v=94";
-import { libraryView, activityView, resumeBookId } from "./view-library.js?v=94";
-import { todayView, planOf, targetKey, gapOf } from "./view-today.js?v=94";
-import { logView, memosView, MEMO_STEP } from "./view-log.js?v=94";
-import { settingsView } from "./view-settings.js?v=94";
-import { bookView, fillMemos } from "./view-book.js?v=94";
-import { yearView } from "./view-year.js?v=94";
-import { patchView, resetPatch } from "./patch.js?v=94";
-import { splashDone, rememberCover, enter, before, after } from "./motion.js?v=94";
-import { formView, bindForm } from "./view-form.js?v=94";
-import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=94";
+import * as store from "./store.js?v=95";
+import { state } from "./state.js?v=95";
+import { setRenderer, render } from "./bus.js?v=95";
+import { initPrefs, saveFolded } from "./prefs.js?v=95";
+import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=95";
+import { initSync, removeBook } from "./sync.js?v=95";
+import { onAuth } from "./session.js?v=95";
+import { currentRoute } from "./router.js?v=95";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=95";
+import { loginView, loadingView } from "./view-common.js?v=95";
+import { libraryView, activityView, resumeBookId } from "./view-library.js?v=95";
+import { todayView, planOf, targetKey, gapOf } from "./view-today.js?v=95";
+import { logView, memosView, MEMO_STEP } from "./view-log.js?v=95";
+import { settingsView } from "./view-settings.js?v=95";
+import { bookView, fillMemos } from "./view-book.js?v=95";
+import { yearView } from "./view-year.js?v=95";
+import { patchView, resetPatch } from "./patch.js?v=95";
+import { splashDone, rememberCover, enter, before, after } from "./motion.js?v=95";
+import { formView, bindForm } from "./view-form.js?v=95";
+import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=95";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=94";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=94";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=95";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=95";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
@@ -57,9 +57,11 @@ function draw() {
   else if (r.name === "year") html = yearView(r.year);
   else html = formView(r.id, r.from);
   // 하단 탭: 세 화면과 거기서 이어지는 화면에만. 책 상세와 입력 화면에서는 챕터 목록을 가리지 않게 숨깁니다.
-  var tab = { today: "today", library: "library", log: "log", memos: "log", activity: "log", year: "log", settings: "", records: "" }[r.name];
-  var tabbar = document.getElementById("tabbar"), tabs = state.phase === "app" && tab !== undefined;
-  tabbar.hidden = !tabs; document.body.classList.toggle("has-tabbar", tabs);
+  var tab = { today: "today", library: "library", log: "log", memos: "log", activity: "log", year: "log", settings: "", records: "" }[r.name], sub = tab === undefined;
+  // 넓은 화면은 머리줄에 자리가 있으므로 책 상세와 입력 화면에서도 탭을 남겨 둡니다(.sub 는 휴대폰에서만 숨김).
+  if (sub) tab = state.ui.from === "memos" ? "log" : state.ui.from;
+  var tabbar = document.getElementById("tabbar"), tabs = state.phase === "app";
+  tabbar.hidden = !tabs; tabbar.classList.toggle("sub", sub); document.body.classList.toggle("has-tabbar", tabs && !sub);
   tabbar.querySelectorAll("a").forEach(function (a) { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   view.dataset.screen = state.phase === "app" && state.ready ? r.name : "";
   if (state.phase === "app" && state.ready && (r.name === "book" || r.name === "library" || r.name === "today" || r.name === "log")) patchView(view, html, r.name === "book" ? "book:" + r.id : r.name);

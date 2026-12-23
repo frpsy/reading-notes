@@ -298,6 +298,17 @@ try {
       await page.goto(base + '#resume');
       await page.waitForFunction((h) => location.hash === h, href);
       assert.equal(await page.locator('#tabbar').isVisible(), false, '책 상세에서는 탭을 숨김');
+      // 넓은 화면에서는 책 상세에서도 머리줄 탭으로 바로 옮겨 갈 수 있습니다.
+      const size = page.viewportSize();
+      await page.setViewportSize({ width: 1280, height: 800 });
+      assert.equal(await page.locator('#tabbar a[aria-current="page"]').isVisible(), true, 'PC 책 상세에는 탭이 보임');
+      // 읽은 줄과 안 읽은 줄(메모 없는 줄)의 높이가 같아야 합니다.
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        const h = await page.evaluate(() => { const f = (s) => { const e = Array.from(document.querySelectorAll(s)).find(x => x.querySelector('.ch-meta .pg') && !x.querySelector('.ch-memo') && x.querySelector('.ch-title').getClientRects()[0].height < 40); return e && e.getBoundingClientRect().height; }; return [f('.ch.leaf.done'), f('.ch.leaf:not(.done)')]; });
+        if (h[0] && h[1]) assert.ok(Math.abs(h[0] - h[1]) < 1, width + ' 줄 높이 ' + h);
+      }
+      await page.setViewportSize(size);
       // 줄의 '읽음' 날짜를 누르면 체크는 그대로 두고 ⋯ 메뉴의 날짜 칸을 엽니다.
       const row = page.locator('.chapters > li.ch.leaf.done').first();
       const dateBtn = row.locator('button.ch-date');
@@ -908,6 +919,7 @@ try {
     assert.equal(await page.locator('#toast').isVisible(), false);
     const before = await page.locator('.chapters > li.leaf .chk[aria-checked="true"]').count();
     const li = page.locator('.chapters > li.leaf:not(.done)').first();
+    await li.evaluate(el => el.scrollIntoView({ block: 'center' }));
     const bb = await li.boundingBox();
     await page.mouse.click(bb.x + bb.width - 80, bb.y + bb.height - 8); // 쪽수 줄 오른쪽 빈 곳
     assert.equal(await page.locator('.chapters > li.leaf .chk[aria-checked="true"]').count(), before + 1, '빈 곳을 눌러도 체크');

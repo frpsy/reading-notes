@@ -1,12 +1,12 @@
 // 준비된 책(catalog/): Claude가 repo에 추가하면 여기서 서재에 담습니다.
-import { state } from "./state.js?v=94";
-import { render } from "./bus.js?v=94";
-import { persist } from "./sync.js?v=94";
-import { esc } from "./util.js?v=94";
-import { coverHtml } from "./view-common.js?v=94";
-import { showNotice } from "./undo.js?v=94";
-import { currentRoute } from "./router.js?v=94";
-import { parseToc, parseCatalogText, normalizeBook, findSimilarBook, leavesOf } from "./core.js?v=94";
+import { state } from "./state.js?v=95";
+import { render } from "./bus.js?v=95";
+import { persist } from "./sync.js?v=95";
+import { esc } from "./util.js?v=95";
+import { coverHtml } from "./view-common.js?v=95";
+import { showNotice } from "./undo.js?v=95";
+import { currentRoute } from "./router.js?v=95";
+import { parseToc, parseCatalogText, normalizeBook, findSimilarBook, leavesOf } from "./core.js?v=95";
 
 // 준비된 책 선반은 책 추가 화면 안에 있습니다. 입력 중인 폼을 지우지 않도록 선반 영역만 바꿉니다.
 function redraw() {
@@ -63,7 +63,7 @@ export function addFromCatalog(id) {
   state.books.set(id, b);
   // 이전에 '읽는 중' 필터/검색을 사용했어도 새로 담은 책이 바로 보여야 합니다.
   state.ui.filter = 'todo'; state.ui.q = '';
-  // 책 추가 화면에서 담으면 서재의 독서 예정 목록으로 이동합니다.
+  // 책 추가 화면에서 담으면 서재의 읽을 책 목록으로 이동합니다.
   if (location.hash === "#catalog" || location.hash === "#add") location.hash = "library";
   render();
 }

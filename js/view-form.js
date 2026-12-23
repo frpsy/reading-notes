@@ -1,16 +1,16 @@
 // 책 추가·정보 수정 화면: 준비된 책 담기(책 추가일 때), 목차 붙여넣기, 미리보기.
-import { state } from "./state.js?v=94";
-import { esc } from "./util.js?v=94";
-import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=94";
-import { persist } from "./sync.js?v=94";
-import { notFound, backHtml } from "./view-common.js?v=94";
-import { catalogHtml, catalogCount } from "./catalog.js?v=94";
+import { state } from "./state.js?v=95";
+import { esc } from "./util.js?v=95";
+import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=95";
+import { persist } from "./sync.js?v=95";
+import { notFound, backHtml } from "./view-common.js?v=95";
+import { catalogHtml, catalogCount } from "./catalog.js?v=95";
 
 function previewHtml(items) {
   if (!items.length) return '<p class="muted">목차를 붙여 넣으면 인식 결과가 여기에 표시됩니다.</p>';
   var leaves = leavesOf(items).length, groups = items.length - leaves, pages = items.filter(function (c) { return c.p != null }).length;
   var rows = items.slice(0, 14).map(function (c, i) {
-    return '<li style="--lv:' + c.lv + '">' + (isGroup(items, i) ? '<b>' + esc(c.t) + '</b>' : esc(c.t)) + (c.p != null ? ' <span class="pg">p.' + c.p + '</span>' : '') + '</li>';
+    return '<li style="--lv:' + c.lv + '">' + (isGroup(items, i) ? '<b>' + esc(c.t) + '</b>' : esc(c.t)) + (c.p != null ? ' <span class="pg">' + c.p + '쪽</span>' : '') + '</li>';
   }).join('');
   return '<p>읽을 챕터 <b>' + leaves + '</b>개 · 묶음 <b>' + groups + '</b>개' + (pages ? ' · 시작 페이지 ' + pages + '개 인식' : '') + '</p><ul class="pv-list">' + rows + '</ul>' +
     (items.length > 14 ? '<p class="muted" style="margin-top:8px">외 ' + (items.length - 14) + '개 항목</p>' : '');
@@ -21,7 +21,7 @@ function addTabs(shelfFirst) {
   return '<div class="add-tabs" role="tablist" aria-label="책 추가 방법">' +
     '<button type="button" role="tab" id="tab-paste" aria-controls="bookForm" aria-selected="' + !shelfFirst + '">붙여 넣기</button>' +
     '<button type="button" role="tab" id="tab-shelf" aria-controls="add-shelf" aria-selected="' + shelfFirst + '">준비된 책<em id="shelf-count">' + (n == null ? '' : n) + '</em></button></div>' +
-    '<section class="add-shelf" id="add-shelf" role="tabpanel" aria-labelledby="tab-shelf"' + (shelfFirst ? '' : ' hidden') + '><p class="muted shelf-help">누르면 서재의 \'독서 예정\'에 바로 담깁니다.</p><div class="cat-list" id="cat-list">' + catalogHtml() + '</div></section>';
+    '<section class="add-shelf" id="add-shelf" role="tabpanel" aria-labelledby="tab-shelf"' + (shelfFirst ? '' : ' hidden') + '><p class="muted shelf-help">담은 책은 서재의 ‘읽을 책’에 들어갑니다.</p><div class="cat-list" id="cat-list">' + catalogHtml() + '</div></section>';
 }
 
 export function formView(id, from) {

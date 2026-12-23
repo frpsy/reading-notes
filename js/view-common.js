@@ -1,6 +1,6 @@
 // 여러 화면이 함께 쓰는 조각(표지, 칩, 로그인 화면 등)입니다.
-import { state } from "./state.js?v=94";
-import { esc, tone } from "./util.js?v=94";
+import { state } from "./state.js?v=95";
+import { esc, tone } from "./util.js?v=95";
 
 export var SEARCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
 export var PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
@@ -8,7 +8,7 @@ export var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5
 export var DASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>';
 export var CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 export var DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
-export var ST = { reading: '읽는 중', done: '완독', todo: '독서 예정' };
+export var ST = { reading: '읽는 중', done: '완독', todo: '읽을 책' };
 
 // 표지는 단색 하나로 두고 제목과 저자만 적습니다. 큰 표지(size)에만 글자를 넣고, 작은 표지는 색만 보여 줍니다.
 // named: 표지가 곧 링크 이름일 때(서재 격자, 오늘 화면)는 화면 낭독기가 제목을 읽게 합니다.
