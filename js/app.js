@@ -1,28 +1,28 @@
 // 책갈피 진입점: 화면 그리기, 이벤트 연결, 시작. 나머지 기능은 모듈별 파일에 있습니다.
-import * as store from "./store.js?v=101";
-import { state } from "./state.js?v=101";
-import { setRenderer, render } from "./bus.js?v=101";
-import { initPrefs, saveFolded } from "./prefs.js?v=101";
-import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=101";
-import { initSync, removeBook } from "./sync.js?v=101";
-import { onAuth } from "./session.js?v=101";
-import { currentRoute } from "./router.js?v=101";
-import { loadCatalog, addFromCatalog } from "./catalog.js?v=101";
-import { loginView, loadingView } from "./view-common.js?v=101";
-import { libraryView, activityView, resumeBookId } from "./view-library.js?v=101";
-import { todayView, planOf, gapOf, showMore, refreshWindow } from "./view-today.js?v=101";
-import { logView, memosView, MEMO_STEP } from "./view-log.js?v=101";
-import { settingsView } from "./view-settings.js?v=101";
-import { bookView, fillMemos } from "./view-book.js?v=101";
-import { yearView } from "./view-year.js?v=101";
-import { patchView, resetPatch } from "./patch.js?v=101";
-import { splashDone, rememberCover, enter, before, after } from "./motion.js?v=101";
-import { initSwipe } from "./swipe.js?v=101";
-import { formView, bindForm } from "./view-form.js?v=101";
-import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=101";
+import * as store from "./store.js?v=102";
+import { state } from "./state.js?v=102";
+import { setRenderer, render } from "./bus.js?v=102";
+import { initPrefs, saveFolded } from "./prefs.js?v=102";
+import { initUndo, mutate, hideToast, offerUndo } from "./undo.js?v=102";
+import { initSync, removeBook } from "./sync.js?v=102";
+import { onAuth } from "./session.js?v=102";
+import { currentRoute } from "./router.js?v=102";
+import { loadCatalog, addFromCatalog } from "./catalog.js?v=102";
+import { loginView, loadingView } from "./view-common.js?v=102";
+import { libraryView, activityView, resumeBookId } from "./view-library.js?v=102";
+import { todayView, planOf, gapOf, showMore, refreshWindow } from "./view-today.js?v=102";
+import { logView, memosView, MEMO_STEP } from "./view-log.js?v=102";
+import { settingsView } from "./view-settings.js?v=102";
+import { bookView, fillMemos } from "./view-book.js?v=102";
+import { yearView } from "./view-year.js?v=102";
+import { patchView, resetPatch } from "./patch.js?v=102";
+import { splashDone, rememberCover, enter, before, after, still } from "./motion.js?v=102";
+import { initSwipe } from "./swipe.js?v=102";
+import { formView, bindForm } from "./view-form.js?v=102";
+import { nextLeafIndex, completeThrough, friendlyError, shiftMonth, todayStr } from "./core.js?v=102";
 
-import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=101";
-import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=101";
+import { recordsView, preserve, restoreTrash, exportRecords } from "./records.js?v=102";
+import { toggleChapterKeepingDate as toggle, toggleMemoEditor, deleteMemo, foldAll, toggleFold, setGoalPreset, rememberNote, saveTypedText, applyFieldChange } from "./actions.js?v=102";
 
 var view = document.getElementById("view");
 var drawnHash = null; // 직전에 그린 화면의 주소. 펼침 상태는 같은 화면을 다시 그릴 때만 되살립니다.
@@ -236,6 +236,12 @@ view.addEventListener("click", function (e) {
       if (b) { var rv = +el.dataset.v; mutate(b, function () { b.rating = b.rating === rv ? 0 : rv; }); }
       break;
     case "foldall": if (b) foldAll(b); break;
+    case "to-note": {
+      const panel = view.querySelector(".note-panel"), star = panel && panel.querySelector(".star");
+      if (panel) panel.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" });
+      if (star) star.focus({ preventScroll: true });
+      break;
+    }
     case "read-fold": if (b && state.ui.readFold) { state.ui.readFold.open = !state.ui.readFold.open; render(); } break;
     case "fold": if (b) toggleFold(b, +el.dataset.i); break;
     case "edit-note": {

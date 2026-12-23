@@ -161,6 +161,8 @@ try {
     await page.locator('#fs-reset').click();
     assert.equal(await page.evaluate(() => document.documentElement.style.fontSize), '');
     assert.equal(await page.locator('#fs-reset').isDisabled(), true);
+    assert.equal(await page.locator('#fs-reset').isVisible(), false, '기본 크기면 되돌리는 단추를 숨김');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'fs-up', '초점을 잃지 않음');
     await page.goto(base + '#library');
     assert.equal(await view.locator('[data-act="logout"]').count(), 0);
     assert.equal(await view.locator('a[href="#records"]').count(), 0);
@@ -1242,6 +1244,11 @@ try {
     await page.locator('.chapters .chk').nth(0).click();
     await page.locator('.chapters .chk').nth(1).click();
     await page.locator('.done-banner').waitFor();
+    await page.locator('[data-act="to-note"]').click();
+    assert.ok(await page.evaluate(() => document.activeElement.classList.contains('star')), '평점으로 바로 이동');
+    await page.waitForFunction(() => { const r = document.querySelector('.note-panel .star').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+    await page.locator('.star').nth(3).click();
+    await page.locator('[data-act="to-note"]').waitFor({ state: 'detached' });
     await page.locator('[data-act="reread"]').click();
     await page.locator('[data-act="rereadno"]').click();
     assert.equal(await page.locator('.done-banner').count(), 1, '취소하면 그대로');

@@ -1,8 +1,8 @@
 // 책 상세 화면: 진척, 날짜, 그래프, 챕터 체크, 메모, 평점.
-import { state } from "./state.js?v=101";
-import { esc, fmt, ago } from "./util.js?v=101";
-import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf } from "./core.js?v=101";
-import { CHECK, DASH, CHEVRON, DOTS, coverHtml, notFound, paceText, backHtml } from "./view-common.js?v=101";
+import { state } from "./state.js?v=102";
+import { esc, fmt, ago } from "./util.js?v=102";
+import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf } from "./core.js?v=102";
+import { CHECK, DASH, CHEVRON, DOTS, coverHtml, notFound, paceText, backHtml } from "./view-common.js?v=102";
 
 // 단추에는 챕터 번호만 짧게 적고, 번호가 없는 제목은 그대로 둡니다(길면 말줄임).
 function shortName(t) { const m = /^(?:제\s*)?\d+\s*(?:장|강|부|화|편)(?=[\s.,:·]|$)/.exec(t); return m ? m[0] : t; }
@@ -19,7 +19,8 @@ function doneBanner(b, m) {
   // 같은 책은 서재에 한 권만 두므로, 다시 읽으려면 이 책의 진도를 처음으로 되돌립니다.
   const again = state.ui.confirmReread === b.id ?
     '<div class="confirm"><span>챕터 완료일·시작일·종료일을 지우고 처음부터 다시 읽습니다. 메모와 평점은 그대로 두고, 지금 기록은 이 기기 휴지통에 30일 보관합니다.</span><button type="button" class="btn primary sm" data-act="rereadyes">다시 읽기 시작</button><button type="button" class="btn sm" data-act="rereadno">취소</button></div>' :
-    '<button type="button" class="btn" data-act="reread">다시 읽기</button>';
+    // 다 읽은 직후에는 느낌을 남기는 일이 먼저입니다. 평점이나 메모를 남기면 이 단추는 사라집니다.
+    (b.rating || b.note ? '' : '<button type="button" class="btn" data-act="to-note">평점·메모 남기기</button>') + '<button type="button" class="btn" data-act="reread">다시 읽기</button>';
   return '<section class="panel done-banner" aria-label="완독"><b>완독했습니다</b><span>' + esc(s) + '</span><div class="reread">' + again + '</div></section>';
 }
 function goalHtml(b, m) {

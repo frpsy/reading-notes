@@ -1,13 +1,13 @@
 // 책 화면의 사용자 동작(메모·접기·목표일·입력 저장). app.js 는 이벤트를 받아 여기로 넘기기만 합니다.
 // DOM 은 root(#view)를 인자로 받아 읽으며, 상태는 state 로만 바꿉니다.
-import { state } from "./state.js?v=101";
-import { render } from "./bus.js?v=101";
-import { saveFolded } from "./prefs.js?v=101";
-import { persist } from "./sync.js?v=101";
-import { offerUndo } from "./undo.js?v=101";
-import { preserve } from "./records.js?v=101";
-import { refreshMemos, mostlyFolded } from "./view-book.js?v=101";
-import { metrics as calcMetrics, isGroup, autoDates, dnum, dstr, todayStr, toggleChapter, clampPastDate } from "./core.js?v=101";
+import { state } from "./state.js?v=102";
+import { render } from "./bus.js?v=102";
+import { saveFolded } from "./prefs.js?v=102";
+import { persist } from "./sync.js?v=102";
+import { offerUndo } from "./undo.js?v=102";
+import { preserve } from "./records.js?v=102";
+import { refreshMemos, mostlyFolded } from "./view-book.js?v=102";
+import { metrics as calcMetrics, isGroup, autoDates, dnum, dstr, todayStr, toggleChapter, clampPastDate } from "./core.js?v=102";
 
 const memoSelector = (i) => 'textarea[data-act="memotext"][data-i="' + i + '"]';
 

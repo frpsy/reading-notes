@@ -1,6 +1,6 @@
 // 글자 크기·접은 묶음을 기기에 기억합니다. 저장소를 못 써도 화면은 동작합니다.
-import { state } from "./state.js?v=101";
-import { FONT_SCALE, clampFontScale, stepFontScale } from "./core.js?v=101";
+import { state } from "./state.js?v=102";
+import { FONT_SCALE, clampFontScale, stepFontScale } from "./core.js?v=102";
 
 // 글자 크기: 화면 전체 글자(rem)가 html 글자 크기에 비례하므로 배율만 바꿉니다. index.html 의 짧은 스크립트가 첫 화면 전에 같은 값을 적용합니다.
 var curScale = FONT_SCALE.def;
@@ -34,7 +34,7 @@ export function initPrefs() {
   document.addEventListener("click", function (event) {
     if (event.target.closest("#fs-down")) { setFontScale(stepFontScale(curScale, -1)); return; }
     if (event.target.closest("#fs-up")) { setFontScale(stepFontScale(curScale, 1)); return; }
-    if (event.target.closest("#fs-reset")) setFontScale(FONT_SCALE.def);
+    if (event.target.closest("#fs-reset")) { setFontScale(FONT_SCALE.def); document.getElementById("fs-up").focus({ preventScroll: true }); } // 누른 단추가 사라지므로 초점을 옮깁니다.
   });
   // 다크 모드를 없애기 전에 저장해 둔 테마 값을 치웁니다.
   try { localStorage.removeItem("chaekgalpi-theme"); } catch (e) { /* 무시 */ }

@@ -1,6 +1,6 @@
 // 여러 화면이 함께 쓰는 조각(표지, 칩, 로그인 화면 등)입니다.
-import { state } from "./state.js?v=101";
-import { esc, tone } from "./util.js?v=101";
+import { state } from "./state.js?v=102";
+import { esc, tone } from "./util.js?v=102";
 
 export var SEARCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
 export var PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
@@ -23,7 +23,7 @@ export function backHtml() {
   var names = { today: '오늘', library: '서재', log: '기록', memos: '메모' };
   return '<a class="back" href="#' + state.ui.from + '">‹ ' + names[state.ui.from] + '</a>';
 }
-export function notFound() { return '<p>이 책을 찾을 수 없습니다.</p><p><a href="#library">서재로 돌아가기</a></p>'; }
+export function notFound() { return '<div class="empty"><h2>이 책을 찾을 수 없습니다</h2><p>삭제했거나 주소가 바뀐 책입니다.</p><a class="btn primary" href="#library">서재로 돌아가기</a></div>'; }
 
 // 읽는 속도 문구: 소수 첫째 자리까지, 끝의 .0 은 뺍니다
 export function paceText(rate) {

@@ -1,8 +1,8 @@
 // 오늘: 앱을 열면 보이는 첫 화면. 오늘 읽을 챕터를 책을 열지 않고 바로 체크합니다.
-import { state } from "./state.js?v=101";
-import { esc } from "./util.js?v=101";
-import { metrics as calcMetrics, dnum, todayStr, todayPlan, goalInfo, pickResume, isGroup } from "./core.js?v=101";
-import { CHECK, coverHtml, emptyHtml } from "./view-common.js?v=101";
+import { state } from "./state.js?v=102";
+import { esc } from "./util.js?v=102";
+import { metrics as calcMetrics, dnum, todayStr, todayPlan, goalInfo, pickResume, isGroup } from "./core.js?v=102";
+import { CHECK, coverHtml, emptyHtml } from "./view-common.js?v=102";
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 

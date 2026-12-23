@@ -1,7 +1,7 @@
 // 기록: 읽은 날 달력과 고른 날의 챕터. 메모는 한 단계 안쪽 화면(#memos)에 모읍니다.
-import { state } from "./state.js?v=101";
-import { esc, fmt } from "./util.js?v=101";
-import { monthLog, todayStr, allMemos, activityByDate } from "./core.js?v=101";
+import { state } from "./state.js?v=102";
+import { esc, fmt } from "./util.js?v=102";
+import { monthLog, todayStr, allMemos, activityByDate } from "./core.js?v=102";
 
 export const MEMO_STEP = 20;
 const DAY_MAX = 6; // 한 날에 이보다 많이 읽었으면 나머지는 접어 둡니다.
@@ -61,6 +61,6 @@ export function memosView() {
   return '<a class="back" href="#log">‹ 기록</a><h1 class="page">메모</h1>' + pick +
     (memos.length ? '<div class="rows">' + shown.map(function (x) {
       return '<a class="quote" href="#book-' + esc(x.id) + '" data-act="jump" data-id="' + esc(x.id) + '" data-i="' + x.i + '"><span class="quote-text">' + esc(x.memo) + '</span><span class="quote-src">' + [when(x.date), only ? '' : x.title, x.t].filter(Boolean).map(esc).join(' · ') + '</span></a>';
-    }).join('') + '</div>' : '<p class="muted">챕터나 책에 메모를 남기면 여기에 모입니다.</p>') +
+    }).join('') + '</div>' : '<div class="empty"><h2>아직 남긴 메모가 없습니다</h2><p>챕터나 책에 메모를 남기면 여기에 모입니다.</p></div>') +
     (rest ? '<button type="button" class="btn log-more" data-act="log-memos">메모 ' + Math.min(rest, MEMO_STEP) + '개 더 보기</button>' : '');
 }
