@@ -1,8 +1,8 @@
 // 연간 기록 화면: 연도별 완독 책, 월별 완료 챕터, 읽은 날.
-import { state } from "./state.js?v=99";
-import { esc, fmt } from "./util.js?v=99";
-import { coverHtml } from "./view-common.js?v=99";
-import { yearSummary } from "./core.js?v=99";
+import { state } from "./state.js?v=101";
+import { esc, fmt } from "./util.js?v=101";
+import { coverHtml } from "./view-common.js?v=101";
+import { yearSummary } from "./core.js?v=101";
 
 export function yearView(y) {
   var s = yearSummary(Array.from(state.books.values()), y);
@@ -20,7 +20,7 @@ export function yearView(y) {
   var list = s.done.length ? '<div class="books">' + s.done.map(function (x) {
     var sub = fmt(x.end) + ' 완독' + (x.days ? ' · ' + x.days + '일' : '') + ' · ' + x.L + '챕터';
     return '<a class="book" href="#book-' + esc(x.id) + '">' + coverHtml(x) +
-      '<span class="book-main"><span class="book-title">' + esc(x.title) + '</span><span class="book-sub">' + (x.author ? esc(x.author) + ' · ' : '') + esc(sub) + '</span>' +
+      '<span class="book-main"><span class="book-title">' + esc(x.title) + '</span><span class="book-sub">' + (x.author ? esc(x.author) + '<br>' : '') + esc(sub) + '</span>' +
       (x.rating ? '<span class="rating" aria-label="평점 5점 중 ' + x.rating + '점"><span aria-hidden="true">' + '★'.repeat(x.rating) + '<i>' + '★'.repeat(5 - x.rating) + '</i></span></span>' : '') + '</span></a>';
   }).join('') + '</div>' : '<p class="muted">이 해에 완독한 책이 아직 없습니다.</p>';
   return '<a class="back" href="#log">‹ 기록</a><h1 class="page">' + esc(s.year) + '년 독서 기록</h1>' + tabs + strip + bars +

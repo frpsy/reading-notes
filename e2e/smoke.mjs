@@ -354,6 +354,7 @@ try {
   await step("제목·목차·메모의 HTML 은 글자로만 표시", async () => {
     await page.goto(base + "#add");
     await page.fill("#f-title", "제목 " + XSS);
+    await page.locator('#f-more').evaluate((d) => { d.open = true; });
     await page.fill("#f-author", XSS);
     await page.fill("#f-toc", "1장 " + XSS + "\n2장 <script>window.__xss=2</script>");
     await page.click('#bookForm button[type="submit"]');
@@ -1115,6 +1116,10 @@ try {
     assert.equal(await page.locator('#f-title').inputValue(), '붙여넣기 시험책');
     assert.equal(await page.locator('#f-author').inputValue(), '김시험');
     assert.equal(await page.locator('#f-pages').inputValue(), '212');
+    assert.equal(await page.locator('#f-more').getAttribute('open'), null, '선택 칸은 접어 둠');
+    assert.match(await page.locator('#f-more-sum').innerText(), /김시험 · 212쪽/, '채운 값은 접힌 줄에 보임');
+    assert.match(await page.locator('#toc-preview summary').innerText(), /챕터.*인식했습니다/);
+    assert.equal(await page.locator('.pv-list').isVisible(), false);
     assert.equal(await page.locator('#f-toc').inputValue(), '프롤로그\n1장 첫 번째 이야기\n2장 두 번째 이야기\n에필로그');
     assert.match(await page.locator('#paste-result').innerText(), /목차\(4챕터\)/);
     assert.equal(await page.locator('#f-paste').inputValue(), '', '다 채우면 붙여 넣은 원문은 비움');
@@ -1136,12 +1141,14 @@ try {
     await page.locator('#tab-paste').click();
     assert.equal(await page.locator('#f-title').inputValue(), '두 번째 시험책');
     // 쪽수가 없는 다른 책 페이지를 붙여 넣으면 앞 책의 쪽수가 남지 않습니다.
+    await page.locator('#f-more').evaluate((d) => { d.open = true; });
     await page.locator('#f-pages').fill('999');
     await page.locator('#f-paste').fill(['로그인', '세 번째 시험책', '박셋 저 | 셋출판 | 2024년 01월 01일', '목차', '1장 하나', '2장 둘', '접어보기'].join('\n'));
     await page.waitForFunction(() => document.getElementById('f-title').value === '세 번째 시험책');
     assert.equal(await page.locator('#f-author').inputValue(), '박셋');
     assert.equal(await page.locator('#f-pages').inputValue(), '');
     // 목차만 붙여 넣으면 소제목 줄을 지우지 않고, 마지막 줄의 'N쪽'을 전체 쪽수로 읽지 않습니다.
+    await page.locator('#f-more').evaluate((d) => { d.open = true; });
     await page.locator('#f-pages').fill('300');
     await page.locator('#f-paste').fill('1장 습관의 힘\n습관이란 무엇인가\n2장 정체성 ........ 120쪽');
     await page.locator('#paste-result').waitFor();
@@ -1207,9 +1214,12 @@ try {
   await step('읽는 중인 책과 제목·저자 표기만 다른 준비된 책은 책 찾기 목록에서 빠짐', async () => {
     await page.goto(base + '#add');
     await page.fill('#f-title', '실용주의 프로그래머');
+    await page.locator('#f-more').evaluate((d) => { d.open = true; });
     await page.fill('#f-author', '데이비드 토머스 · 앤드루 헌트');
     await page.fill('#f-toc', '1장\n2장');
     await page.fill('#f-start', '2026-11-01');
+    assert.match(await page.locator('#f-more-sum').textContent(), /시작 11\.01/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '선택 칸을 펼쳐도 가로로 넘치지 않음');
     await page.click('#f-submit');
     await page.waitForTimeout(500); // 이미 같은 책이 있으면 추가되지 않고, 없으면 추가됩니다. 어느 쪽이든 책 찾기에서 다시 담기면 안 됩니다.
     await page.goto(base + '#catalog');

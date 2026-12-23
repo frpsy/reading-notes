@@ -1,19 +1,20 @@
 // 책 추가·정보 수정 화면: 준비된 책 담기(책 추가일 때), 목차 붙여넣기, 미리보기.
-import { state } from "./state.js?v=99";
-import { esc } from "./util.js?v=99";
-import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=99";
-import { persist } from "./sync.js?v=99";
-import { notFound, backHtml } from "./view-common.js?v=99";
-import { catalogHtml, catalogCount } from "./catalog.js?v=99";
+import { state } from "./state.js?v=101";
+import { esc } from "./util.js?v=101";
+import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=101";
+import { persist } from "./sync.js?v=101";
+import { notFound, backHtml } from "./view-common.js?v=101";
+import { catalogHtml, catalogCount } from "./catalog.js?v=101";
 
-function previewHtml(items) {
-  if (!items.length) return '<p class="muted">목차를 붙여 넣으면 인식 결과가 여기에 표시됩니다.</p>';
+// 목차 칸과 같은 내용이므로 몇 챕터로 읽었는지만 보이고, 누르면 나눈 결과를 펼칩니다.
+function previewHtml(items, open) {
+  if (!items.length) return '';
   var leaves = leavesOf(items).length, groups = items.length - leaves, pages = items.filter(function (c) { return c.p != null }).length;
   var rows = items.slice(0, 14).map(function (c, i) {
     return '<li style="--lv:' + c.lv + '">' + (isGroup(items, i) ? '<b>' + esc(c.t) + '</b>' : esc(c.t)) + (c.p != null ? ' <span class="pg">' + c.p + '쪽</span>' : '') + '</li>';
   }).join('');
-  return '<p>읽을 챕터 <b>' + leaves + '</b>개 · 묶음 <b>' + groups + '</b>개' + (pages ? ' · 시작 페이지 ' + pages + '개 인식' : '') + '</p><ul class="pv-list">' + rows + '</ul>' +
-    (items.length > 14 ? '<p class="muted" style="margin-top:8px">외 ' + (items.length - 14) + '개 항목</p>' : '');
+  return '<details' + (open ? ' open' : '') + '><summary><span><b>' + leaves + '챕터</b>' + (groups ? ' · 묶음 ' + groups + '개' : '') + (pages ? ' · 쪽수 ' + pages + '개' : '') + '로 인식했습니다</span></summary><ul class="pv-list">' + rows + '</ul>' +
+    (items.length > 14 ? '<p class="muted" style="margin-top:8px">외 ' + (items.length - 14) + '개 항목</p>' : '') + '</details>';
 }
 
 function addTabs(shelfFirst) {
@@ -35,21 +36,24 @@ export function formView(id, from) {
     '<form class="form" id="bookForm" novalidate' + (b ? '' : ' role="tabpanel" aria-labelledby="tab-paste"' + (from === 'catalog' ? ' hidden' : '')) + '>' +
       (b ? '' : '<div class="paste-box"><label class="paste-label" for="f-paste">서점 페이지나 목차를 붙여 넣으세요</label>' +
         '<textarea id="f-paste" rows="4" spellcheck="false" aria-describedby="f-paste-hint" placeholder="여기에 붙여 넣기"></textarea>' +
-        '<p class="hint" id="f-paste-hint">YES24·교보문고·알라딘 책 페이지에서 <b>전체 선택</b>(⌘A·Ctrl+A) 후 복사해 붙여 넣으면 제목·저자·쪽수·목차를 채웁니다. 목차만 붙여 넣어도 됩니다.</p>' +
+        '<p class="hint" id="f-paste-hint">YES24·교보문고·알라딘의 책 페이지를 <b>전체 선택</b>해 복사한 뒤 붙여 넣으면 빈칸을 채웁니다. 목차만 넣어도 됩니다.</p>' +
         '<p class="paste-result" id="paste-result" role="status" aria-live="polite" hidden></p></div>' +
         '<p class="form-h">확인하고 필요하면 고쳐 주세요</p>') +
       '<label class="fld"><span>제목</span><input id="f-title" aria-required="true" type="text" maxlength="200" value="' + esc(v.title) + '" autocomplete="off"></label>' +
+      // 없어도 되는 칸은 접어 두고, 채워진 값은 줄에 보여 줍니다. 수정 화면에서는 펼쳐 둡니다.
+      '<details class="form-more" id="f-more"' + (b ? ' open' : '') + '><summary><span>저자·쪽수·날짜</span><em id="f-more-sum">선택</em></summary>' +
       '<div class="row2">' +
-        '<label class="fld"><span>저자 (선택)</span><input id="f-author" type="text" maxlength="100" value="' + esc(v.author) + '" autocomplete="off"></label>' +
-        '<label class="fld"><span>총 쪽수 (선택)</span><input id="f-pages" type="number" inputmode="numeric" min="1" value="' + esc(v.pages) + '"></label>' +
+        '<label class="fld"><span>저자</span><input id="f-author" type="text" maxlength="100" value="' + esc(v.author) + '" autocomplete="off"></label>' +
+        '<label class="fld"><span>총 쪽수</span><input id="f-pages" type="number" inputmode="numeric" min="1" value="' + esc(v.pages) + '"></label>' +
       '</div>' +
       '<div class="row2">' +
-        '<label class="fld"><span>읽기 시작일 (선택)</span><input id="f-start" type="date" value="' + esc(v.start) + '"></label>' +
-        '<label class="fld"><span>목표 완독일 (선택)</span><input id="f-goal" type="date" value="' + esc(v.goal) + '"></label>' +
+        '<label class="fld"><span>읽기 시작일</span><input id="f-start" type="date" value="' + esc(v.start) + '"></label>' +
+        '<label class="fld"><span>목표 완독일</span><input id="f-goal" type="date" value="' + esc(v.goal) + '"></label>' +
       '</div>' +
+      '</details>' +
       '<label class="fld"><span>목차</span><textarea id="f-toc" aria-required="true" aria-describedby="f-toc-hint" spellcheck="false">' + esc(v.toc) + '</textarea></label>' +
-      '<p class="hint toc-hint" id="f-toc-hint">한 줄에 챕터 하나씩 붙여 넣으세요. 쪽수는 없어도 괜찮습니다.</p><details class="toc-help"><summary>목차 입력 방법</summary><p>공백 두 칸 또는 탭으로 들여쓰면 하위 항목이 됩니다. 1.1 같은 번호도 단계로 인식합니다. 줄 끝에 "........ 123"처럼 쓰면 시작 쪽수를 함께 기록합니다.</p></details>' +
       '<div class="pv" id="toc-preview" aria-live="polite"></div>' +
+      '<p class="hint toc-hint" id="f-toc-hint">한 줄에 챕터 하나씩 붙여 넣으세요. 쪽수는 없어도 괜찮습니다.</p><details class="toc-help"><summary>목차 입력 방법</summary><p>공백 두 칸 또는 탭으로 들여쓰면 하위 항목이 됩니다. 1.1 같은 번호도 단계로 인식합니다. 줄 끝에 "........ 123"처럼 쓰면 시작 쪽수를 함께 기록합니다.</p></details>' +
       '<div class="lost-warn" id="f-lost" role="alert" hidden></div>' +
       '<p class="err" id="f-err" role="alert" hidden></p>' +
       '<div class="form-actions"><button class="btn primary" type="submit" id="f-submit">' + (b ? '저장' : '책 추가') + '</button><a class="btn" href="' + (b ? '#book-' + esc(b.id) : '#library') + '">취소</a></div>' +
@@ -59,7 +63,12 @@ export function formView(id, from) {
 export function bindForm(id) {
   var ta = document.getElementById('f-toc'), out = document.getElementById('toc-preview');
   ta.placeholder = '1부. 시작하기 ........ 9\n  1장. 왜 읽는가 ........ 11\n  2장. 무엇을 읽는가 ........ 27\n2부. 깊이 읽기 ........ 45\n  3장. 질문하며 읽기 ........ 47';
-  function upd() { out.innerHTML = previewHtml(parseToc(ta.value)) }
+  function upd() { var d = out.querySelector('details'); out.innerHTML = previewHtml(parseToc(ta.value), !!d && d.open); }
+  function more() {
+    var val = function (k) { return document.getElementById(k).value.trim(); }, pages = val('f-pages');
+    var list = [val('f-author'), pages && pages + '쪽', val('f-start') && '시작 ' + val('f-start').slice(5).replace('-', '.'), val('f-goal') && '목표 ' + val('f-goal').slice(5).replace('-', '.')].filter(Boolean);
+    document.getElementById('f-more-sum').textContent = list.join(' · ') || '선택';
+  }
   // 탭: 화면을 다시 그리지 않고 보이기만 바꿔 입력 중인 내용을 지킵니다.
   var tabs = Array.from(document.querySelectorAll('.add-tabs [role="tab"]'));
   tabs.forEach(function (tab) {
@@ -81,7 +90,7 @@ export function bindForm(id) {
     // 다른 책 페이지를 새로 붙여 넣었으면(제목을 찾음) 앞 책의 쪽수가 남지 않게 찾지 못한 쪽수 칸은 비웁니다.
     if (r.title && !r.pages) document.getElementById('f-pages').value = '';
     if (r.toc) { ta.value = r.toc; upd(); }
-    dupAck = null; resetLost(); err.hidden = true;
+    more(); dupAck = null; resetLost(); err.hidden = true;
   }
   function describe(r) {
     if (!r.found.length) return '책 정보나 목차를 찾지 못했습니다. 아래 칸에 직접 입력해 주세요.';
@@ -133,7 +142,8 @@ export function bindForm(id) {
   });
   // 목차를 다시 고치면 경고 확인을 처음부터 다시 받습니다.
   function resetLost() { lostAck = null; dupAck = null; lostBox.hidden = true; lostBox.textContent = ''; submitBtn.textContent = id ? '저장' : '책 추가'; submitBtn.classList.remove('danger'); }
-  ta.addEventListener('input', function () { upd(); resetLost(); }); upd();
+  ta.addEventListener('input', function () { upd(); resetLost(); }); upd(); more();
+  document.getElementById('f-more').addEventListener('input', more);
   document.getElementById('f-title').addEventListener('input', resetLost);
   document.getElementById('f-author').addEventListener('input', function () { if (dupAck) resetLost(); });
   form.addEventListener('submit', function (ev) {

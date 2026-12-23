@@ -1639,3 +1639,27 @@ a.book{grid-template-columns:44px minmax(0,1fr) auto}
 body{touch-action:pan-y pinch-zoom}
 html.swiping{overflow-x:hidden}
 html.swiping #view{will-change:translate;-webkit-user-select:none;user-select:none}
+
+/* v11.5 입력 화면 줄이기: 선택 칸과 인식 결과는 한 줄로 접는다 */
+.form-more{border-radius:var(--radius-panel);background:var(--surface)}
+.form-more>summary,.pv summary{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px;list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.form-more>summary::-webkit-details-marker,.pv summary::-webkit-details-marker{display:none}
+.form-more>summary>span{flex:0 1 auto}
+.form-more em{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:var(--muted);font-style:normal;font-size:.9375rem}
+.form-more>summary::after,.pv summary::after{content:"";flex:none;width:7px;height:7px;margin:0 4px 4px 0;border:solid var(--field);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.form-more[open]>summary::after,.pv details[open]>summary::after{margin-bottom:-4px;transform:rotate(225deg)}
+.form-more>.row2{padding:0 16px 16px}
+.pv{padding:0;border:0;border-radius:var(--radius-panel);background:var(--surface);font-size:.9375rem}
+.pv:empty{display:none}
+.pv summary>span{flex:1;min-width:0}
+.pv .pv-list,.pv details>p{margin:0;padding:0 16px 12px}
+.quote-text{-webkit-line-clamp:4}
+.book-insights .stats{margin-top:0;border-top:0}
+@media(max-width:767px){.insight-dates .dates{grid-template-columns:1fr 1fr}.insight-dates .goal-date-field{grid-column:1/-1}}
+.form>*{min-width:0}
+.form-more{min-width:0}
+.form-more[open]>summary>em{visibility:hidden}
+.form-more>.row2{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+#view[data-screen="year"] a.book>.cover{grid-row:1 / span 3}
+.paste-box{grid-template-columns:minmax(0,1fr)}
+.paste-box .hint{overflow-wrap:anywhere}
