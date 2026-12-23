@@ -1,8 +1,8 @@
 // 설정 화면입니다(책 찾기는 책 추가 화면으로 합쳤습니다).
-import { state } from "./state.js?v=101";
-import { backHtml } from "./view-common.js?v=101";
-import { esc } from "./util.js?v=101";
-import { fontScaleState } from "./prefs.js?v=101";
+import { state } from "./state.js?v=102";
+import { backHtml } from "./view-common.js?v=102";
+import { esc } from "./util.js?v=102";
+import { fontScaleState } from "./prefs.js?v=102";
 
 // 글자 크기 조절: 눌러 바로 전체 화면에 적용하고 이 기기에 저장합니다(5% 단위).
 function fontScaleItem() {
@@ -11,7 +11,7 @@ function fontScaleItem() {
     '<button class="btn sm" id="fs-down" type="button" aria-label="글자 작게"' + (f.atMin ? ' disabled' : '') + '>−</button>' +
     '<output class="fs-val" id="fs-val" aria-live="polite">' + f.pct + '%</output>' +
     '<button class="btn sm" id="fs-up" type="button" aria-label="글자 크게"' + (f.atMax ? ' disabled' : '') + '>+</button></div></div>' +
-    '<p class="settings-detail fs-note">화면 전체 글자 크기가 바로 바뀌며 이 기기에만 저장됩니다. <button class="btn sm" id="fs-reset" type="button"' + (f.isDefault ? ' disabled' : '') + '>기본값(100%)</button></p>';
+    '<p class="settings-detail fs-note">이 기기에만 적용됩니다. <button class="btn sm" id="fs-reset" type="button"' + (f.isDefault ? ' disabled' : '') + '>기본 크기로</button></p>';
 }
 
 export function settingsView() {

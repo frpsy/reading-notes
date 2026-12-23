@@ -1663,3 +1663,8 @@ html.swiping #view{will-change:translate;-webkit-user-select:none;user-select:no
 #view[data-screen="year"] a.book>.cover{grid-row:1 / span 3}
 .paste-box{grid-template-columns:minmax(0,1fr)}
 .paste-box .hint{overflow-wrap:anywhere}
+
+/* v11.6 조용한 화면 정리 */
+.done-banner .reread{display:flex;flex-wrap:wrap;gap:8px}
+#fs-reset:disabled{display:none}
+.book-menu .book-menu-items>.btn.danger.sm{justify-content:flex-start;width:100%;min-height:44px;padding:0 8px;border:0;border-radius:6px;font-size:.9375rem;font-weight:400;text-align:left}

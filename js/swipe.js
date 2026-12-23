@@ -1,6 +1,6 @@
 // 옆으로 밀어 이동: 오늘·서재·기록은 옆 탭으로, 안쪽 화면은 오른쪽으로 밀면 뒤로 갑니다.
 // 이동은 화면에 있는 탭과 뒤로 가기 링크를 누른 것과 같게 처리해 스크롤 위치와 기록이 그대로 이어집니다.
-import { slideFrom, still } from "./motion.js?v=101";
+import { slideFrom, still } from "./motion.js?v=102";
 
 const EDGE = 24;   // 화면 양 끝은 휴대폰의 뒤로 가기 동작에 맡깁니다.
 const LOCK = 10;   // 이만큼 움직인 뒤에 가로인지 세로인지 정합니다.
