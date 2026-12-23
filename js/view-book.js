@@ -1,8 +1,8 @@
 // 책 상세 화면: 진척, 날짜, 그래프, 챕터 체크, 메모, 평점.
-import { state } from "./state.js?v=94";
-import { esc, fmt, ago } from "./util.js?v=94";
-import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf } from "./core.js?v=94";
-import { CHECK, DASH, CHEVRON, DOTS, coverHtml, notFound, paceText, backHtml } from "./view-common.js?v=94";
+import { state } from "./state.js?v=95";
+import { esc, fmt, ago } from "./util.js?v=95";
+import { metrics as calcMetrics, dnum, dstr, todayStr, goalInfo, chartGeometry, fmtShort, isGroup, descLeaves, nextLeafIndex, memosOf } from "./core.js?v=95";
+import { CHECK, DASH, CHEVRON, DOTS, coverHtml, notFound, paceText, backHtml } from "./view-common.js?v=95";
 
 // 단추에는 챕터 번호만 짧게 적고, 번호가 없는 제목은 그대로 둡니다(길면 말줄임).
 function shortName(t) { const m = /^(?:제\s*)?\d+\s*(?:장|강|부|화|편)(?=[\s.,:·]|$)/.exec(t); return m ? m[0] : t; }
@@ -84,7 +84,7 @@ function chaptersHtml(b, m) {
   const ch = b.chapters, nextLeaf = m.status === 'done' ? -1 : m.leafIdx.find(function (i) { return !ch[i].done });
   let out = '', skipLv = null;
   for (let i = 0; i < ch.length; i++) {
-    const c = ch[i], page = c.p != null ? '<span class="pg">p.' + c.p + '</span>' : '';
+    const c = ch[i], page = c.p != null ? '<span class="pg">' + c.p + '쪽</span>' : '';
     if (skipLv !== null) { if (c.lv > skipLv) continue; skipLv = null }
     if (isGroup(ch, i)) {
       const idx = descLeaves(ch, i), dn = idx.filter(function (j) { return ch[j].done }).length, tot = idx.length;

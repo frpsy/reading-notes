@@ -1372,7 +1372,8 @@ h2.sec:focus{outline:0}
 .tabbar a[aria-current]{color:var(--accent)}
 .tabbar a:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:12px}
 @media(max-width:767px){
-  .top:has(.tabbar:not([hidden])){z-index:10}
+  .tabbar.sub{display:none}
+  .top:has(.tabbar:not([hidden],.sub)){z-index:10}
   body.has-tabbar{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
   body.has-tabbar .toast{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 }
@@ -1576,3 +1577,21 @@ a.book{grid-template-columns:44px minmax(0,1fr) auto}
   .sp-cover{display:none}
   #splash{animation:sp-out 1ms 6s forwards!important}
 }
+
+/* ===== v11.1(2026-12-23): 세부 정리 ===== */
+/* 챕터 줄: 읽은 줄과 안 읽은 줄의 높이와 위아래 여백을 같게, 가는 선은 제목 왼쪽 끝에 맞춘다 */
+.ch.leaf,.ch.leaf.done,.ch.group{padding-top:9px;padding-bottom:11px}
+.ch.leaf .chk,.ch.group .chk{margin-top:0}
+.ch.leaf .ch-meta,.ch.leaf.done .ch-meta{align-items:baseline;margin-top:0;font-size:.8125rem;line-height:1.35}
+.ch-meta .pg,.ch-meta .count{font-size:inherit}
+.ch.leaf .ch-memo{margin-top:6px}
+@media(max-width:767px){.chapters>li+li,.chapters>li.ch.next+li{background-size:calc(100% - 52px) 1px}}
+/* 안내 문장은 칸 너비를 다 쓰고 줄을 바꾼다 */
+.hint,.settings-detail,.empty p{text-wrap:wrap}
+/* 흰 카드 위 단추는 회색 바탕으로 구분한다 */
+.panel .tools .btn,.trash-list .btn{background:var(--surface-2)}
+/* 빈 화면: 가운데에 한 가지 할 일만 */
+.empty{display:flex;flex-direction:column;align-items:center;max-width:none;padding:18vh 0 0;text-align:center}
+.empty p{max-width:20rem;margin:0 0 24px;font-size:1.0625rem;line-height:1.6}
+.empty .btn{min-height:50px;padding-inline:28px;border-radius:14px;font-size:1.0625rem}
+.t-book:only-child{grid-column:1/-1}
