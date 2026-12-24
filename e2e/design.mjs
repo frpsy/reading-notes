@@ -295,7 +295,7 @@ try{
     await page.locator('#fs-up').waitFor();
     assert.equal(await page.locator('#theme').count(),0);
     await page.emulateMedia({colorScheme:'dark'});
-    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(242, 242, 247)','light only');
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(247, 248, 252)','light only');
     await page.emulateMedia({colorScheme:'light'});
     // 다음 챕터가 멀리 있으면 「읽던 곳으로」 한 번에 갑니다.
     await page.evaluate(()=>{const docs=JSON.parse(localStorage.getItem('e2e-books'));docs.far={...JSON.parse(JSON.stringify(Object.values(docs)[0])),title:'긴 책',chapters:Array.from({length:40},(_,i)=>({t:(i+1)+'장 이야기',lv:0,done:i<25?'2026-12-01':null,memo:''}))};localStorage.setItem('e2e-books',JSON.stringify(docs));});

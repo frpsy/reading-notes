@@ -715,7 +715,7 @@ export function memosMarkdown(books, today = todayStr()) {
     s += memos.map((c) => "### " + c.t + "\n\n" + String(c.memo).trim()).join("\n\n");
     parts.push(s.trim());
   });
-  return "# Verso 독서 메모\n\n" + fmtDate(today) + " 내려받음\n\n" + (parts.length ? parts.join("\n\n---\n\n") : "아직 남긴 메모가 없습니다.") + "\n";
+  return "# Recto 독서 메모\n\n" + fmtDate(today) + " 내려받음\n\n" + (parts.length ? parts.join("\n\n---\n\n") : "아직 남긴 메모가 없습니다.") + "\n";
 }
 
 export function memoMatch(text, q) {

@@ -1,11 +1,11 @@
 // 책 추가·정보 수정 화면: 준비된 책 담기(책 추가일 때), 목차 붙여넣기, 미리보기.
-import { closeMemos } from "./actions.js?v=104";
-import { state } from "./state.js?v=104";
-import { esc } from "./util.js?v=104";
-import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=104";
-import { persist } from "./sync.js?v=104";
-import { notFound, backHtml } from "./view-common.js?v=104";
-import { catalogHtml, catalogCount } from "./catalog.js?v=104";
+import { closeMemos } from "./actions.js?v=106";
+import { state } from "./state.js?v=106";
+import { esc } from "./util.js?v=106";
+import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=106";
+import { persist } from "./sync.js?v=106";
+import { notFound, backHtml } from "./view-common.js?v=106";
+import { catalogHtml, catalogCount } from "./catalog.js?v=106";
 
 // 목차 칸과 같은 내용이므로 몇 챕터로 읽었는지만 보이고, 누르면 나눈 결과를 펼칩니다.
 function previewHtml(items, open) {

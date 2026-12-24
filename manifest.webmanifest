@@ -1,12 +1,12 @@
 {
-  "name": "Verso",
-  "short_name": "Verso",
+  "name": "Recto",
+  "short_name": "Recto",
   "description": "책의 목차로 독서 진도를 기록합니다",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F2F2F7",
-  "theme_color": "#F2F2F7",
+  "background_color": "#F7F8FC",
+  "theme_color": "#F7F8FC",
   "lang": "ko",
   "icons": [
     {
