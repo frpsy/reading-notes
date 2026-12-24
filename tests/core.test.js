@@ -461,7 +461,7 @@ test("새폴스키 한국어 번역서 5권: 목차, 쪽수, 서로 다른 책�
     return { id: file, title: c.title, totalPages: c.totalPages, chapters: parseToc(c.toc) };
   });
   assert.deepEqual(books.map((b) => metrics(b).L), [19, 21, 25, 23, 29]);
-  assert.deepEqual(books.map((b) => metrics(b).pagesTotal), [638, 754, 1032, 296, null]);
+  assert.deepEqual(books.map((b) => metrics(b).pagesTotal), [638, 754, 1032, 296, 456]);
   for (const b of books) assert.equal(C.findSimilarBook(books.filter((x) => x !== b), b.title), null, b.title);
 });
 
