@@ -20,7 +20,7 @@ test('Markdown 메모: 메모 있는 책만, 책은 ##·챕터는 ###, 메모가
     { title: '메모 책', author: '저자', note: '전체 느낌', chapters: [{ t: '1장', memo: '첫 메모' }, { t: '2장', memo: '' }] },
     { title: '노트만', author: '', note: '', chapters: [{ t: '서문', memo: '서문 메모' }] },
   ], '2026-11-18');
-  assert.ok(md.startsWith('# 책갈피 독서 메모\n'));
+  assert.ok(md.startsWith('# Verso 독서 메모\n'));
   assert.ok(!md.includes('빈 책'));
   assert.match(md, /\n## 메모 책\n\n저자\n\n### 독서 메모\n\n전체 느낌\n\n### 1장\n\n첫 메모/);
   assert.ok(!md.includes('### 2장'));

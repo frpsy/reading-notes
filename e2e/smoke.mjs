@@ -307,7 +307,7 @@ try {
       // 읽은 줄과 안 읽은 줄(메모 없는 줄)의 높이가 같아야 합니다.
       for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: 800 });
-        const h = await page.evaluate(() => { const f = (s) => { const e = Array.from(document.querySelectorAll(s)).find(x => x.querySelector('.ch-meta .pg') && !x.querySelector('.ch-memo') && x.querySelector('.ch-title').getClientRects()[0].height < 40); return e && e.getBoundingClientRect().height; }; return [f('.ch.leaf.done'), f('.ch.leaf:not(.done)')]; });
+        const h = await page.evaluate(() => { const f = (s) => { const e = Array.from(document.querySelectorAll(s)).find(x => !x.querySelector('.ch-memo') && x.querySelector('.ch-title').getClientRects()[0].height < 40); return e && e.getBoundingClientRect().height; }; return [f('.ch.leaf.done'), f('.ch.leaf:not(.done)')]; });
         if (h[0] && h[1]) assert.ok(Math.abs(h[0] - h[1]) < 1, width + ' 줄 높이 ' + h);
       }
       await page.setViewportSize(size);
