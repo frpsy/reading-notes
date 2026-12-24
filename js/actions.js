@@ -1,15 +1,15 @@
 // 책 화면의 사용자 동작(메모·접기·목표일·입력 저장). app.js 는 이벤트를 받아 여기로 넘기기만 합니다.
 // DOM 은 root(#view)를 인자로 받아 읽으며, 상태는 state 로만 바꿉니다.
-import * as store from "./store.js?v=106";
-import { MEMO_JOIN } from "./sync-core.js?v=106";
-import { state } from "./state.js?v=106";
-import { render } from "./bus.js?v=106";
-import { saveFolded } from "./prefs.js?v=106";
-import { persist } from "./sync.js?v=106";
-import { offerUndo, showNotice } from "./undo.js?v=106";
-import { preserve } from "./records.js?v=106";
-import { refreshMemos, mostlyFolded } from "./view-book.js?v=106";
-import { metrics as calcMetrics, isGroup, autoDates, dnum, dstr, todayStr, toggleChapter, clampPastDate } from "./core.js?v=106";
+import * as store from "./store.js?v=107";
+import { MEMO_JOIN } from "./sync-core.js?v=107";
+import { state } from "./state.js?v=107";
+import { render } from "./bus.js?v=107";
+import { saveFolded } from "./prefs.js?v=107";
+import { persist } from "./sync.js?v=107";
+import { offerUndo, showNotice } from "./undo.js?v=107";
+import { preserve } from "./records.js?v=107";
+import { refreshMemos, mostlyFolded } from "./view-book.js?v=107";
+import { metrics as calcMetrics, isGroup, autoDates, dnum, dstr, todayStr, toggleChapter, clampPastDate } from "./core.js?v=107";
 
 const memoSelector = (i) => 'textarea[data-act="memotext"][data-i="' + i + '"]';
 

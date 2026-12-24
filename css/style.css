@@ -1100,10 +1100,10 @@ a.book .book-next{grid-column:1 / -1;grid-row:5;border-top:0;padding-top:0;margi
   .panel.next .next-act{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .reading-progress+.sec-h,.panel.next+.sec-h{margin-top:24px}
-/* 챕터 ⋯: 마우스 화면에서는 줄에 올리거나 초점이 갈 때만, 휴대폰에서는 조금 작게 */
+/* 챕터 ⋯: 마우스 화면에서는 옅게 두고, 줄에 올리거나 초점이 가면 또렷하게(숨기면 쪽수 옆이 빈칸으로 보인다) */
 .chapter-options>summary svg{width:18px;height:18px}
 @media(hover:hover) and (pointer:fine){
-  .ch .chapter-options>summary{opacity:0;transition:opacity var(--duration)}
+  .ch .chapter-options>summary{opacity:.45;transition:opacity var(--duration)}
   .ch:hover .chapter-options>summary,.ch:focus-within .chapter-options>summary,.chapter-options[open]>summary{opacity:1}
 }
 /* 독서 메모: 평점 줄과 메모를 구분선으로 나누고, 빈 메모는 '접기' 없이 바로 입력 */
@@ -1542,7 +1542,7 @@ a.book{grid-template-columns:44px minmax(0,1fr) auto}
 #splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:var(--bg);animation:sp-out .3s 6s forwards}
 #splash p{margin:0;font-size:1.25rem;font-weight:700;letter-spacing:-.02em;animation:sp-name .45s .45s backwards}
 /* 살구색 책등이 서고, 오른쪽 책장을 따라 R이 그려진다 */
-.sp-r{width:78px;height:98px;overflow:visible}
+.sp-r{width:74px;height:98px;overflow:visible}
 .sp-r rect{fill:#F29A63;transform-box:fill-box;transform-origin:50% 100%;animation:sp-stem .4s .05s cubic-bezier(.3,.9,.3,1) backwards}
 .sp-r path{fill:none;stroke:var(--accent);stroke-width:58;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:sp-draw .65s .25s cubic-bezier(.5,0,.2,1) backwards,sp-wait 1.2s 1.4s ease-in-out infinite alternate}
 @keyframes sp-stem{from{transform:scaleY(0)}}
@@ -1679,3 +1679,6 @@ html.swiping #view{will-change:translate;-webkit-user-select:none;user-select:no
 .ch.group>.chk,.ch.group>.ch-opt{align-self:center;margin-top:0}
 /* 잉크 남색 + 살구색 점: 살구색은 진행 막대에만 쓴다 */
 .bar>i,.bar.ok>i{background:var(--point)}
+/* 쪽수·날짜와 ⋯ 사이를 좁혀 제목 자리를 넓힌다. 날짜의 누름 영역은 ⋯ 쪽으로 넓히지 않아 서로 겹치지 않는다 */
+.ch-line{margin-right:-8px}
+.ch-line .ch-meta .ch-date::after{right:2px}
