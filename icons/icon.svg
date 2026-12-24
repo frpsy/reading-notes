@@ -5,6 +5,6 @@
     <linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFE0C2"/><stop offset="1" stop-color="#FFB07A"/></linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <rect x="136" y="96" width="58" height="320" rx="29" fill="url(#p)"/>
-  <path d="M252 125h40a71 71 0 0 1 0 142h-40l100 120" fill="none" stroke="url(#w)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="135" y="96" width="58" height="320" rx="29" fill="url(#p)"/>
+  <path d="M237 125h40a71 71 0 0 1 0 142h-40l100 120" fill="none" stroke="url(#w)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
