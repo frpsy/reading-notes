@@ -448,7 +448,21 @@ test("스트레스(새폴스키): 공식 한국어판 18장 목차와 쪽수", (
   assert.equal(chapters.filter((x) => /^\d+장 /.test(x.t)).length, 18);
   assert.equal(chapters[0].t, "머리말");
   assert.deepEqual(chapters.slice(-3).map((x) => x.t), ["18장 스트레스 관리하기", "주(註)", "더 읽을거리"]);
-  assert.ok(chapters.every((x) => x.p == null), "시작 페이지를 추측하지 않음");
+  assert.deepEqual(chapters.slice(-3).map((x) => x.p), [569, 623, 645]);
+});
+
+test("새폴스키 한국어 번역서 5권: 목차, 쪽수, 서로 다른 책으로 구분", () => {
+  const files = ["determined-ko.txt", "stress-sapolsky-ko.txt", "behave-ko.txt", "monkeyluv-ko.txt", "primates-memoir-ko.txt"];
+  const list = JSON.parse(fs.readFileSync(new URL("../catalog/index.json", import.meta.url), "utf8"));
+  const books = files.map((file) => {
+    assert.equal(list.filter((x) => x.file === file).length, 1, file);
+    const c = parseCatalogText(fs.readFileSync(new URL("../catalog/" + file, import.meta.url), "utf8"));
+    assert.equal(c.author, "로버트 M. 새폴스키");
+    return { id: file, title: c.title, totalPages: c.totalPages, chapters: parseToc(c.toc) };
+  });
+  assert.deepEqual(books.map((b) => metrics(b).L), [19, 21, 25, 23, 29]);
+  assert.deepEqual(books.map((b) => metrics(b).pagesTotal), [638, 754, 1032, 296, null]);
+  for (const b of books) assert.equal(C.findSimilarBook(books.filter((x) => x !== b), b.title), null, b.title);
 });
 
 test("기브 앤 테이크: 공식 한국어판 9장 목차와 시작 쪽수", () => {
