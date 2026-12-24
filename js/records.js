@@ -1,10 +1,10 @@
 // 휴지통은 이 기기·계정에만 보관합니다. 복구는 원본을 덮어쓰지 않는 새 책으로 만듭니다.
-import * as store from './store.js?v=104';
-import { state } from './state.js?v=104';
-import { esc, fmt } from './util.js?v=104';
-import { newId, todayStr, friendlyError, memosMarkdown } from './core.js?v=104';
-import { persist } from './sync.js?v=104';
-import { showNotice } from './undo.js?v=104';
+import * as store from './store.js?v=106';
+import { state } from './state.js?v=106';
+import { esc, fmt } from './util.js?v=106';
+import { newId, todayStr, friendlyError, memosMarkdown } from './core.js?v=106';
+import { persist } from './sync.js?v=106';
+import { showNotice } from './undo.js?v=106';
 
 export function preserve(book, kind = 'book', index = -1, text = '') {
   try { store.archiveTrash(book,kind,index,text); return true; }
@@ -37,6 +37,6 @@ export function exportRecords(kind) {
   const text = kind === 'json' ? JSON.stringify({ format: 'chaekgalpi', version: 1, exportedAt: new Date().toISOString(), books },null,2) :
     memosMarkdown(books);
   const url = URL.createObjectURL(new Blob([text],{type:kind === 'json' ? 'application/json;charset=utf-8' : 'text/markdown;charset=utf-8'}));
-  const a = document.createElement('a'); a.href=url; a.download='Verso-' + todayStr() + (kind === 'json' ? '.json' : '.md');
+  const a = document.createElement('a'); a.href=url; a.download='Recto-' + todayStr() + (kind === 'json' ? '.json' : '.md');
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url),60000);
 }

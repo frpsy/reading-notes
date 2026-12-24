@@ -744,7 +744,7 @@ try {
         title: ratio(pick('.ch-title'), bg), field: ratio(pick('#d-note', 'borderTopColor'), pick('.note-panel', 'backgroundColor')) };
     });
     assert.ok(r.scheme);
-    assert.equal(r.bg, 'rgb(242, 242, 247)');
+    assert.equal(r.bg, 'rgb(247, 248, 252)');
     assert.ok(r.body >= 4.5 && r.title >= 4.5 && r.muted >= 4.5, JSON.stringify(r));
     assert.ok(r.field >= 3, '입력란 테두리 ' + r.field);
     await page.emulateMedia({ colorScheme: 'light' });

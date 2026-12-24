@@ -13,4 +13,4 @@ export const firebaseConfig = {
 // 로그인을 허용하는 구글 계정. firestore.rules 의 이메일과 같아야 합니다.
 export const allowedEmails = ["lgpsy83@gmail.com"];
 
-export const siteTitle = "Verso";
+export const siteTitle = "Recto";

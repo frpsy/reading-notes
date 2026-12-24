@@ -1,4 +1,4 @@
-# Verso(옛 이름 책갈피) — AI 작업 기준 (Claude·ChatGPT·Codex 공통 원본)
+# Recto(옛 이름 책갈피) — AI 작업 기준 (Claude·ChatGPT·Codex 공통 원본)
 
 > 매 대화에 읽히는 파일이라 상시 규칙만 둔다. **화면·CSS·디자인을 바꿀 때는 먼저 `docs/ui-checklist.md`를 읽는다**(책 화면 디자인 기준과 UI 결함 예방 체크리스트).
 

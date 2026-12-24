@@ -1,7 +1,7 @@
 // 기록: 읽은 날 달력과 고른 날의 챕터. 메모는 한 단계 안쪽 화면(#memos)에 모읍니다.
-import { state } from "./state.js?v=104";
-import { esc, fmt } from "./util.js?v=104";
-import { monthLog, todayStr, allMemos, activityByDate } from "./core.js?v=104";
+import { state } from "./state.js?v=106";
+import { esc, fmt } from "./util.js?v=106";
+import { monthLog, todayStr, allMemos, activityByDate } from "./core.js?v=106";
 
 export const MEMO_STEP = 20;
 const DAY_MAX = 6; // 한 날에 이보다 많이 읽었으면 나머지는 접어 둡니다.

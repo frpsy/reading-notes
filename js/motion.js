@@ -5,7 +5,7 @@ export function still() { return !Element.prototype.animate || matchMedia("(pref
 function run(el, frames, ms, opt) { if (el) el.animate(frames, Object.assign({ duration: ms, easing: EASE }, opt)); }
 
 /* ---------- 시작 화면 ---------- */
-var SPLASH_MS = 1100; // V 모양이 다 펼쳐지는 시간. 앱을 새로 켰을 때만 기다리고, 새로고침 때는 준비되는 대로 걷습니다.
+var SPLASH_MS = 1100; // R 모양이 다 펼쳐지는 시간. 앱을 새로 켰을 때만 기다리고, 새로고침 때는 준비되는 대로 걷습니다.
 var leaving = false;
 export function splashDone(view) {
   var el = document.getElementById("splash");
@@ -18,7 +18,7 @@ export function splashDone(view) {
     enter(view);
     el.style.pointerEvents = "none";
     run(el, { opacity: [1, 0] }, 260, { fill: "forwards" });
-    run(el.querySelector(".sp-v"), { scale: [1, 1.12] }, 260, { fill: "forwards" });
+    run(el.querySelector(".sp-r"), { scale: [1, 1.12] }, 260, { fill: "forwards" });
     setTimeout(function () { el.remove(); }, 280);
   }, again ? 0 : Math.max(0, SPLASH_MS - performance.now()));
 }
@@ -77,7 +77,7 @@ export function before(act, el, view) {
 function pop(box) {
   if (!box) return;
   run(box, { scale: [.7, 1.12, 1] }, 340, { easing: "ease-out" });
-  run(box, { boxShadow: ["0 0 0 0 rgb(23 105 79 / .35)", "0 0 0 12px rgb(23 105 79 / 0)"] }, 460);
+  run(box, { boxShadow: ["0 0 0 0 rgb(44 53 99 / .35)", "0 0 0 12px rgb(44 53 99 / 0)"] }, 460);
   run(box.querySelector("path"), { strokeDasharray: ["0 24", "24 24"] }, 260, { delay: 60, fill: "backwards" });
   if (navigator.vibrate) navigator.vibrate(8); // 지원하는 기기(안드로이드)에서만 가볍게 떨립니다.
 }
