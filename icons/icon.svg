@@ -1,8 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#17694F"/>
-  <rect x="136" y="96" width="240" height="320" rx="24" fill="#FFFFFF"/>
-  <rect x="172" y="296" width="168" height="16" rx="8" fill="#BFDACF"/>
-  <rect x="172" y="336" width="168" height="16" rx="8" fill="#BFDACF"/>
-  <rect x="172" y="376" width="112" height="16" rx="8" fill="#BFDACF"/>
-  <path d="M284 96h56v176l-28-24-28 24z" fill="#17694F"/>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#24835F"/><stop offset="1" stop-color="#0E523D"/></linearGradient>
+    <linearGradient id="l"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#EDF6F2"/></linearGradient>
+    <linearGradient id="r"><stop stop-color="#A9D0BF"/><stop offset="1" stop-color="#DCEEE6"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <path fill="url(#l)" d="M256 140C232 112 196 97 156 96q-16 0-16 16v292q0 24 20 11l96-65z"/>
+  <path fill="url(#r)" d="M256 140c24-28 60-43 100-44q16 0 16 16v292q0 24-20 11l-96-65z"/>
 </svg>
