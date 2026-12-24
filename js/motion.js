@@ -5,7 +5,7 @@ export function still() { return !Element.prototype.animate || matchMedia("(pref
 function run(el, frames, ms, opt) { if (el) el.animate(frames, Object.assign({ duration: ms, easing: EASE }, opt)); }
 
 /* ---------- 시작 화면 ---------- */
-var SPLASH_MS = 1100; // 책이 다 펼쳐지는 시간. 앱을 새로 켰을 때만 기다리고, 새로고침 때는 준비되는 대로 걷습니다.
+var SPLASH_MS = 1100; // V 모양이 다 펼쳐지는 시간. 앱을 새로 켰을 때만 기다리고, 새로고침 때는 준비되는 대로 걷습니다.
 var leaving = false;
 export function splashDone(view) {
   var el = document.getElementById("splash");
@@ -18,7 +18,7 @@ export function splashDone(view) {
     enter(view);
     el.style.pointerEvents = "none";
     run(el, { opacity: [1, 0] }, 260, { fill: "forwards" });
-    run(el.querySelector(".sp-book"), { scale: [1, 1.12] }, 260, { fill: "forwards" });
+    run(el.querySelector(".sp-v"), { scale: [1, 1.12] }, 260, { fill: "forwards" });
     setTimeout(function () { el.remove(); }, 280);
   }, again ? 0 : Math.max(0, SPLASH_MS - performance.now()));
 }
