@@ -479,3 +479,16 @@ test("기브 앤 테이크: 공식 한국어판 9장 목차와 시작 쪽수", (
   assert.deepEqual(chapters.slice(-3).map((x) => x.p), [418, 431, 437]);
   assert.equal(metrics({ chapters, totalPages: book.totalPages }).pagesTotal, 460, "5쪽부터 464쪽까지");
 });
+
+test("고요한 읽기(이승우): 공식 차례 14항목과 시작 쪽수", () => {
+  const list = JSON.parse(fs.readFileSync(new URL("../catalog/index.json", import.meta.url), "utf8"));
+  assert.equal(list.filter((x) => x.file === "goyohan-ilgi-ko.txt").length, 1);
+  const book = parseCatalogText(fs.readFileSync(new URL("../catalog/goyohan-ilgi-ko.txt", import.meta.url), "utf8"));
+  const chapters = parseToc(book.toc);
+  assert.equal(book.title, "고요한 읽기");
+  assert.equal(book.author, "이승우");
+  assert.equal(book.totalPages, 260);
+  assert.equal(chapters.length, 14);
+  assert.deepEqual([chapters[0].t, chapters[0].p], ["서문 감추어진 동굴", 5]);
+  assert.deepEqual(chapters.slice(-2).map((x) => [x.t, x.p]), [["대기만성", 229], ["고요한 읽기의 목록", 253]]);
+});
