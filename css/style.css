@@ -1560,6 +1560,12 @@ a.book{grid-template-columns:44px minmax(0,1fr) auto}
 .tabs .tab{position:relative;isolation:isolate}
 .tabs .tab:is([aria-pressed="true"],[aria-current="page"]){background:none;box-shadow:none}
 .tabs .tab:is([aria-pressed="true"],[aria-current="page"])::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:8px;background:var(--surface);box-shadow:0 1px 4px rgb(0 0 0 / .1)}
+.add-tabs [role="tab"]{position:relative;isolation:isolate}
+.add-tabs [role="tab"][aria-selected="true"]{background:none;box-shadow:none}
+.add-tabs [role="tab"][aria-selected="true"]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:8px;background:var(--surface);box-shadow:0 1px 4px rgb(0 0 0 / .1)}
+/* 퍼센트가 올라가는 동안 숫자 폭이 흔들리지 않게 한다 */
+.reading-progress .prog b{font-variant-numeric:tabular-nums}
+.memo-row.ghost{overflow:hidden;box-sizing:border-box;pointer-events:none}
 .head>.cover,.tile .cover{position:relative}
 /* 누르는 동안 살짝 들어간다 */
 .tile .cover,.t-hero .cover,.t-book,.ico svg,.next-btn,.tabbar a svg,.t-dot{transition:scale .18s cubic-bezier(.22,.8,.24,1)}
