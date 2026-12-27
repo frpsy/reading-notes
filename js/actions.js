@@ -1,15 +1,17 @@
 // 책 화면의 사용자 동작(메모·접기·목표일·입력 저장). app.js 는 이벤트를 받아 여기로 넘기기만 합니다.
 // DOM 은 root(#view)를 인자로 받아 읽으며, 상태는 state 로만 바꿉니다.
-import * as store from "./store.js?v=107";
-import { MEMO_JOIN } from "./sync-core.js?v=107";
-import { state } from "./state.js?v=107";
-import { render } from "./bus.js?v=107";
-import { saveFolded } from "./prefs.js?v=107";
-import { persist } from "./sync.js?v=107";
-import { offerUndo, showNotice } from "./undo.js?v=107";
-import { preserve } from "./records.js?v=107";
-import { refreshMemos, mostlyFolded } from "./view-book.js?v=107";
-import { metrics as calcMetrics, isGroup, autoDates, dnum, dstr, todayStr, toggleChapter, clampPastDate } from "./core.js?v=107";
+import * as store from "./store.js?v=108";
+import { MEMO_JOIN } from "./sync-core.js?v=108";
+import { state } from "./state.js?v=108";
+import { render } from "./bus.js?v=108";
+import { saveFolded } from "./prefs.js?v=108";
+import { persist } from "./sync.js?v=108";
+import { offerUndo, showNotice } from "./undo.js?v=108";
+import { currentRoute } from "./router.js?v=108";
+import { unfold } from "./motion.js?v=108";
+import { preserve } from "./records.js?v=108";
+import { refreshMemos, mostlyFolded } from "./view-book.js?v=108";
+import { metrics as calcMetrics, isGroup, autoDates, dnum, dstr, todayStr, toggleChapter, clampPastDate } from "./core.js?v=108";
 
 const memoSelector = (i) => 'textarea[data-act="memotext"][data-i="' + i + '"]';
 
@@ -64,7 +66,7 @@ export function toggleMemoEditor(b, i, root) {
       const bid = b.id;
       offerUndo("메모를 지웠습니다", function () {
         const bb = state.books.get(bid); if (!bb || !bb.chapters[i] || bb.chapters[i].memo) return;
-        bb.chapters[i].memo = orig; persist(bb); render();
+        bb.chapters[i].memo = orig; persist(bb); render(); showRestored(bid, i, root);
       });
     }
   } else { state.ui.openMemo.add(k); state.ui.memoOrig.set(k, b.chapters[i].memo || ""); }
@@ -78,6 +80,12 @@ export function toggleMemoEditor(b, i, root) {
       setTimeout(function () { if (document.activeElement === ta) ta.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, 300);
     }
   }
+}
+
+// 되돌린 메모를 그 자리에서 펼칩니다. 그 사이 다른 화면으로 옮겼으면 아무것도 하지 않습니다.
+function showRestored(id, i, root) {
+  const r = currentRoute();
+  if (r.name === "book" && r.id === id) unfold(root.querySelector("#ch-" + i + " .ch-memo"));
 }
 
 // 메모 내용을 지우고 입력창을 닫습니다. 실수는 '되돌리기'로 복구합니다.
@@ -94,7 +102,7 @@ export function deleteMemo(b, i, root) {
     const dbid = b.id;
     offerUndo("메모를 삭제했습니다", function () {
       const bb = state.books.get(dbid); if (!bb || !bb.chapters[i] || bb.chapters[i].memo) return;
-      bb.chapters[i].memo = before; persist(bb); render();
+      bb.chapters[i].memo = before; persist(bb); render(); showRestored(dbid, i, root);
     });
   }
   render();

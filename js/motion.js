@@ -2,7 +2,7 @@
 // 화면을 먼저 다 그린 뒤 그 위에 덧입히기만 하므로 기록·초점·스크롤에는 손대지 않고, 도중에 눌러도 바로 반응합니다.
 var EASE = "cubic-bezier(.22,.8,.24,1)", SPRING = "cubic-bezier(.3,1.5,.5,1)";
 export function still() { return !Element.prototype.animate || matchMedia("(prefers-reduced-motion: reduce)").matches; }
-function run(el, frames, ms, opt) { if (el) el.animate(frames, Object.assign({ duration: ms, easing: EASE }, opt)); }
+function run(el, frames, ms, opt) { return el && el.animate(frames, Object.assign({ duration: ms, easing: EASE }, opt)); }
 
 /* ---------- 시작 화면 ---------- */
 var SPLASH_MS = 1100; // R 모양이 다 펼쳐지는 시간. 앱을 새로 켰을 때만 기다리고, 새로고침 때는 준비되는 대로 걷습니다.
@@ -66,11 +66,45 @@ export function enter(view) {
 }
 
 /* ---------- 누른 결과 ---------- */
+var pctOf = function (view) { return view.querySelector(".reading-progress .prog b"); };
+// 퍼센트 숫자를 막대와 같은 박자로 셉니다. 막대의 움직임이 끝나거나 멈추면 바로 마지막 값을 적습니다.
+function count(el, a, b, anim) {
+  if (!el || !anim || !(a >= 0) || a === b) return;
+  (function step() {
+    var p = anim.playState === "running" ? anim.effect.getComputedTiming().progress : 1;
+    el.textContent = Math.round(p == null || p >= 1 ? b : a + (b - a) * p) + "%";
+    if (p != null && p < 1) requestAnimationFrame(step);
+  })();
+}
+// 고른 탭의 흰 바탕을 앞서 고른 탭 자리에서 밀어 옵니다.
+export function slideTab(tab, old) {
+  var now = tab && tab.getBoundingClientRect();
+  if (still() || !now || !old || now.left === old.left) return false;
+  run(tab, { translate: [old.left - now.left + "px 0", "0 0"] }, 300, { pseudoElement: "::before" });
+  return true;
+}
+// 지운 메모 칸은 있던 자리에서 접히고, 되돌리면 그 자리에서 펼쳐집니다. 접히는 동안 보이는 것은 누를 수 없는 그림자입니다.
+function foldAway(row, was) {
+  if (!row) return;
+  var tpl = document.createElement("template"); tpl.innerHTML = was.html;
+  var ghost = tpl.content.firstElementChild;
+  ghost.inert = true; ghost.setAttribute("aria-hidden", "true"); ghost.classList.add("ghost");
+  ghost.querySelectorAll("[data-act]").forEach(function (el) { el.removeAttribute("data-act"); });
+  ghost.querySelector("textarea").value = was.text;
+  row.after(ghost);
+  run(ghost, { height: [was.h + "px", "0px"], minHeight: ["0px", "0px"], paddingBlock: [getComputedStyle(ghost).paddingBlock, "0px"], opacity: [1, 0] }, 280).onfinish = function () { ghost.remove(); };
+}
+export function unfold(el) {
+  if (!el || still()) return;
+  var s = getComputedStyle(el);
+  run(el, { height: ["0px", el.offsetHeight + "px"], paddingBlock: ["0px", s.paddingBlock], marginTop: ["0px", s.marginTop], opacity: [0, 1], overflow: ["hidden", "hidden"], boxSizing: ["border-box", "border-box"] }, 300);
+}
 // 누르기 전 모습을 적어 두었다가, 다시 그린 뒤 달라진 곳만 움직입니다.
 export function before(act, el, view) {
   if (still()) return null;
   var bar = view.querySelector('[role="progressbar"] > i'), tab = view.querySelector('.tab[aria-pressed="true"]');
-  return { act: act, i: el.dataset.i, key: el.dataset.key, v: el.dataset.v, bar: bar && bar.style.width, tab: tab && tab.getBoundingClientRect(),
+  var pct = pctOf(view), memo = act === "memodel" && el.closest(".memo-row");
+  return { act: act, pct: pct && parseInt(pct.textContent, 10), memo: memo && { html: memo.outerHTML, text: memo.querySelector("textarea").value, h: memo.offsetHeight }, i: el.dataset.i, key: el.dataset.key, v: el.dataset.v, bar: bar && bar.style.width, tab: tab && tab.getBoundingClientRect(),
     left: view.querySelectorAll('.t-row[aria-checked="false"]').length, open: !!view.querySelector(".done-banner"), met: !!view.querySelector(".t-head .met"),
     i2: act === "nextdone" ? (view.querySelector(".ch.next .chk") || { dataset: {} }).dataset.i : null };
 }
@@ -92,17 +126,18 @@ export function after(was, view) {
     if (row && row.getAttribute("aria-checked") === "true") pop(row.querySelector(".t-dot"));
     // 오늘 몫을 마지막으로 채운 순간에만 표지가 한 번 가볍게 뜁니다.
     if (!was.met && view.querySelector(".t-head .met")) run(view.querySelector(".t-hero .cover"), { transform: ["none", "translateY(-12px) rotate(-2deg)", "none"] }, 620, { easing: "ease-in-out", delay: 160 });
-  } else if (act === "toggle" || act === "nextdone") {
+  } else if (act === "toggle" || act === "nextdone" || act === "upto") {
     var i = act === "nextdone" ? was.i2 : was.i, box = i != null && view.querySelector('.chk[data-i="' + i + '"]');
     if (box && box.getAttribute("aria-checked") === "true") pop(box);
     var bar = view.querySelector('[role="progressbar"] > i');
-    if (bar && was.bar && was.bar !== bar.style.width) run(bar, { width: [was.bar, bar.style.width] }, 420);
+    if (bar && was.bar && was.bar !== bar.style.width) count(pctOf(view), was.pct, parseInt(bar.style.width, 10), run(bar, { width: [was.bar, bar.style.width] }, 420));
     if (act === "nextdone") run(view.querySelector(".next-btn span"), { opacity: [0, 1], translate: ["0 8px", "0 0"] }, 240);
     var banner = view.querySelector(".done-banner");
     if (banner && !was.open) { run(banner, { opacity: [0, 1], scale: [.94, 1] }, 420, { easing: SPRING }); run(view.querySelector(".head > .cover"), { transform: ["none", "translateY(-12px) rotate(-2deg)", "none"] }, 620, { easing: "ease-in-out" }); }
   } else if (act === "filter") {
-    var tab = view.querySelector('.tab[aria-pressed="true"]'), now = tab && tab.getBoundingClientRect();
-    if (now && was.tab && now.left !== was.tab.left) { run(tab, { translate: [was.tab.left - now.left + "px 0", "0 0"] }, 300, { pseudoElement: "::before" }); rise(view.querySelectorAll(".tile")); }
+    if (slideTab(view.querySelector('.tab[aria-pressed="true"]'), was.tab)) rise(view.querySelectorAll(".tile"));
+  } else if (act === "memodel") {
+    if (was.memo && !view.querySelector('.memo-row textarea[data-i="' + was.i + '"]')) foldAway(view.querySelector("#ch-" + was.i), was.memo);
   } else if (act === "log-month") {
     run(view.querySelector(".cal"), { opacity: [0, 1], translate: [(was.key === "prev" ? -24 : 24) + "px 0", "0 0"] }, 280);
   } else if (act === "log-day" || act === "log-go") {

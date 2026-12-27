@@ -813,6 +813,43 @@ try {
     assert.equal(left, false, '서버에도 삭제됨');
   });
 
+  await step('움직임: 퍼센트 숫자 세기, 메모 접힘·펼침, 책 추가 탭 미끄러짐, 움직임 줄이기에서는 바로', async () => {
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      const moving = reducedMotion === 'no-preference';
+      await page.emulateMedia({ reducedMotion });
+      await page.goto(page.url().replace(/#.*/, '#library'));
+      await firstShelf(); await view.locator('a.tile, a.book').first().click();
+      await page.waitForURL(/#book-/);
+      await page.locator('.ch.leaf .chk').first().waitFor();
+      await page.waitForTimeout(500);
+      const chk = page.locator('.ch.leaf .chk').last(), was = await chk.getAttribute('aria-checked');
+      const seen = await chk.evaluate(async el => {
+        const pct = () => document.querySelector('.reading-progress .prog b').textContent, out = [pct()];
+        el.click();
+        for (let t = performance.now(); performance.now() - t < 900;) { out.push(pct()); await new Promise(requestAnimationFrame); }
+        return { steps: [...new Set(out)], end: pct(), bar: document.querySelector('.reading-progress .bar > i').style.width };
+      });
+      assert.equal(seen.end, seen.bar, '마지막 숫자는 막대와 같음');
+      if (moving) assert.ok(seen.steps.length > 3, '중간 숫자를 거침: ' + seen.steps); else assert.equal(seen.steps.length, 2, '바로 바뀜: ' + seen.steps);
+      await page.locator('.ch.leaf .chk').last().click();
+      assert.equal(await page.locator('.ch.leaf .chk').last().getAttribute('aria-checked'), was);
+      await editChapterMemo();
+      await page.locator('textarea[data-act="memotext"]').first().fill('움직임 메모');
+      const fold = await page.evaluate(() => { document.querySelector('.memo-del').click(); const g = document.querySelector('.memo-row.ghost'); return g && { inert: g.inert, acts: g.querySelectorAll('[data-act]').length, text: g.querySelector('textarea').value }; });
+      if (moving) assert.deepEqual(fold, { inert: true, acts: 0, text: '움직임 메모' }); else assert.equal(fold, null);
+      await page.waitForFunction(() => !document.querySelector('.memo-row'));
+      const open = await page.evaluate(() => { document.querySelector('[data-undo]').click(); const m = document.querySelector('.ch-memo'); return { n: m.getAnimations().length, has: m.textContent.includes('움직임 메모') }; });
+      assert.deepEqual(open, { n: moving ? 1 : 0, has: true });
+      await page.waitForTimeout(400);
+      await editChapterMemo(); await page.click('button.memo-del');
+      await page.goto(page.url().replace(/#.*/, '#add'));
+      await page.locator('#tab-shelf').waitFor();
+      const slides = await page.evaluate(() => { document.getElementById('tab-shelf').click(); return document.getElementById('tab-shelf').getAnimations({ subtree: true }).filter(a => a.effect.pseudoElement === '::before').length; });
+      assert.equal(slides, moving ? 1 : 0);
+    }
+    await page.emulateMedia({ reducedMotion: null });
+  });
+
   await step('체크할 때 바뀐 줄만 갱신(나머지 줄·펼침 상태는 그대로)', async () => {
     await page.goto(page.url().replace(/#.*/, '#library'));
     await firstShelf(); await view.locator('a.tile, a.book').first().click();

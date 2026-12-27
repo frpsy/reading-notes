@@ -1,11 +1,12 @@
 // 책 추가·정보 수정 화면: 준비된 책 담기(책 추가일 때), 목차 붙여넣기, 미리보기.
-import { closeMemos } from "./actions.js?v=107";
-import { state } from "./state.js?v=107";
-import { esc } from "./util.js?v=107";
-import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=107";
-import { persist } from "./sync.js?v=107";
-import { notFound, backHtml } from "./view-common.js?v=107";
-import { catalogHtml, catalogCount } from "./catalog.js?v=107";
+import { closeMemos } from "./actions.js?v=108";
+import { state } from "./state.js?v=108";
+import { esc } from "./util.js?v=108";
+import { parseToc, tocText, leavesOf, isGroup, newId, parseBookPaste, autoDates, validateBook, carryOver, findSimilarBook } from "./core.js?v=108";
+import { persist } from "./sync.js?v=108";
+import { notFound, backHtml } from "./view-common.js?v=108";
+import { slideTab } from "./motion.js?v=108";
+import { catalogHtml, catalogCount } from "./catalog.js?v=108";
 
 // 목차 칸과 같은 내용이므로 몇 챕터로 읽었는지만 보이고, 누르면 나눈 결과를 펼칩니다.
 function previewHtml(items, open) {
@@ -80,7 +81,9 @@ export function bindForm(id) {
     });
   });
   function selectTab(tab) {
+    var old = tabs.find(function (t) { return t.getAttribute('aria-selected') === 'true'; }), rect = old && old.getBoundingClientRect();
     tabs.forEach(function (t) { var on = t === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; document.getElementById(t.getAttribute('aria-controls')).hidden = !on; });
+    slideTab(tab, rect);
   }
   tabs.forEach(function (t) { t.tabIndex = t.getAttribute('aria-selected') === 'true' ? 0 : -1; });
   // 붙여 넣은 서점 페이지·목차에서 찾은 값으로 칸을 채웁니다. 찾지 못한 칸은 그대로 둡니다.
